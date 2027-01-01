@@ -1,7 +1,7 @@
-const CACHE = 'dd-v17'; // dosyaları değiştirince sürümü artır
+const CACHE = 'dd-v23'; // dosyaları değiştirince sürümü artır
 const ASSETS = [
   './', './index.html', './manifest.json', './tani.js',
-  './icons/icon-192.png', './icons/icon-512.png',
+  './icons/favicon.png', './icons/icon-192.png', './icons/icon-512.png',
   './icons/icon-maskable-512.png', './icons/apple-touch-icon.png'
 ];
 

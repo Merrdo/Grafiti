@@ -50,7 +50,7 @@
     return 'orta ' + q(.5) + ' / %95 ' + q(.95) + ' / en çok ' + q(1) + ' ms';
   }
   function report() {
-    var out = ['DD TANI sürüm 17', navigator.userAgent,
+    var out = ['DRIPPY TANI sürüm 23', navigator.userAgent,
       'ekran ' + screen.width + 'x' + screen.height + ' dpr ' + devicePixelRatio + ' tuval ' + cv.width,
       'düşük gecikme: ' + 'kapalı',
       'uzun takılma (>50 ms): ' + long.length + ' adet, ' + sum(long)];

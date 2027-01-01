@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<title>DD</title>
+<title>Drippy</title>
 <!-- viewport-fit=cover: içerik çentik/ada ve ev çubuğu altına kadar uzanır -->
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
 <meta name="theme-color" content="#000000">
@@ -10,9 +10,9 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<meta name="apple-mobile-web-app-title" content="DD">
+<meta name="apple-mobile-web-app-title" content="Drippy">
 <link rel="manifest" href="manifest.json">
-<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="icon" type="image/png" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
   :root { --bg: #000000; }
@@ -52,31 +52,53 @@
   .k{width:48px;height:48px;flex:none;display:grid;place-items:center;position:relative;background:none;border-radius:50%}
   .k svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   #bar [data-t].on{color:#111}
+  #lbtn.on,#menu.on{background:var(--key)}
   #glide{position:absolute;left:8px;top:0;width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--ink);transition:transform .35s var(--ease),box-shadow .2s}
   hr{border:0;border-top:1px solid #3a3c44;margin:4px 8px}
   #more i{width:30px;height:30px;border-radius:50%;background:var(--ink);border:3px solid #fff;transition:background .25s}
-  #fly{position:absolute;left:calc(100% + 12px);top:50%;width:264px;padding:16px;display:flex;flex-direction:column;gap:14px;background:var(--card);border:1px solid #34363d;border-radius:24px;box-shadow:0 12px 36px #0008;
-    opacity:0;visibility:hidden;transform:translate(-14px,-50%) scale(.95);transform-origin:left center;transition:opacity .18s,transform .3s var(--ease),visibility .3s}
-  #bar.right #fly{left:auto;right:calc(100% + 12px);transform-origin:right center;transform:translate(14px,-50%) scale(.95)}
-  #bar #fly.open{opacity:1;visibility:visible;transform:translate(0,-50%)}
-  #colors{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;justify-items:center}
-  .c,#pick{width:42px;height:42px;min-height:0;border-radius:50%;border:3px solid var(--card)}
-  .c.on{outline:2px solid #fff}
-  #pick{padding:0;background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red);overflow:hidden}
-  #pick::-webkit-color-swatch-wrapper,#pick::-webkit-color-swatch{opacity:0}
+  #fly{position:absolute;left:calc(100% + 12px);top:0;width:264px;max-height:calc(100vh - 16px);overflow-y:auto;scrollbar-width:none;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid #34363d;border-radius:24px;box-shadow:0 12px 36px #0008;
+    opacity:0;visibility:hidden;transform:translateX(-14px) scale(.94);transform-origin:left center;transition:opacity .18s,transform .3s var(--ease),visibility .3s}
+  #bar.right #fly{left:auto;right:calc(100% + 12px);transform-origin:right center;transform:translateX(14px) scale(.94)}
+  #bar #fly.open{opacity:1;visibility:visible;transform:none}
+  .s{display:none;flex-direction:column;gap:12px;flex:none}
+  #fly[data-m=tool] .tool,#fly[data-m=tool][data-k=spray] .spray,#fly[data-m=tool]:not([data-k=erase]) .color,#fly[data-m=color] .color,#fly[data-m=menu] .menu{display:flex}
+  #prev{height:56px;background:#101114;border-radius:16px;fill:none;stroke:var(--ink);stroke-linecap:round}
+  #fly[data-k=erase] #prev{stroke:#8b8e98}
   label{display:grid;gap:4px}
   input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:none}
   input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--key)}
   input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:#fff;border:5px solid var(--ink)}
-  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-  #fly button.on,#lp button.on{background:#fff;color:#111}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  #fly button.on{background:#fff;color:#111}
+  #colors{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;justify-items:center}
+  .c,#mixbtn{width:42px;height:42px;min-height:0;border-radius:50%;border:3px solid var(--card);display:grid;place-items:center}
+  .c.on{outline:2px solid #fff}
+  svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  #mixbtn svg{width:20px;height:20px}
+  #mix{display:none;gap:12px}
+  #fly[data-m=color] #mix,#mix.open{display:grid;animation:in .25s}
+  #sv,#hue{position:relative;touch-action:none;border-radius:14px}
+  #sv{height:120px}
+  #hue{height:20px;background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+  #mix b{position:absolute;width:24px;height:24px;margin:-12px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0009;pointer-events:none;background:var(--ink)}
+  #hue b{top:50%}
+  #hex{text-align:center;color:#a9acb6}
   .ly { position:absolute; left:0; top:0; pointer-events:none; }
-  #lp{right:12px;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:24px;animation:in .3s var(--ease)}
+  #lp{right:12px;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;width:236px;max-height:calc(100vh - 16px);padding:12px;border-radius:24px;animation:in .3s var(--ease)}
   #lp[hidden]{display:none}
   #lp.left{left:12px;right:auto}
-  #lp div{display:flex;gap:6px}
-  #lp button{flex:1;min-width:64px}
-  #lp button:disabled{opacity:.35}
+  #lp header,#lp footer,.lay{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  #lp header{padding-left:6px;font-size:15px;font-weight:600}
+  .list{display:grid;gap:8px;overflow-y:auto;scrollbar-width:none;min-height:0}
+  .lay{padding:6px;border-radius:16px;border:2px solid transparent;background:var(--key)}
+  .lay.on{border-color:var(--ink)}
+  .lay .th{flex:1;padding:0;display:flex;align-items:center;gap:10px;background:none}
+  .th canvas{width:112px;height:70px;border-radius:10px;background:repeating-conic-gradient(#63656d 0 25%,#7b7d85 0 50%) 0 0/12px 12px}
+  .lay.off canvas{opacity:.25}
+  #lp .i{width:44px;padding:0;display:grid;place-items:center;flex:none}
+  #lp .i svg{width:20px;height:20px}
+  #lp .sure{background:#e5383b}
+  #lp button:disabled{opacity:.3}
   @keyframes in{from{opacity:0;scale:.92}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -87,21 +109,24 @@
   <div id="lp" hidden></div>
   <div id="bar">
     <span id="glide"></span>
-    <button class="k" data-t="spray" aria-label="Sprey" title="Sprey"><svg viewBox="0 0 24 24"><path d="M8 9h7v12H8zM10 9V6h3v3M17 4h.01M20 6h.01M17 8h.01M20 2h.01"/></svg></button>
-    <button class="k" data-t="pen" aria-label="Kalem" title="Kalem"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>
-    <button class="k" data-t="marker" aria-label="Marker" title="Marker"><svg viewBox="0 0 24 24"><path d="M9 15l-2-2 8-9 5 5-9 8zM7 13l-3 6 6-2M13 21h8"/></svg></button>
-    <button class="k" data-t="erase" aria-label="Silgi" title="Silgi"><svg viewBox="0 0 24 24"><path d="M4 15l9-10 7 7-8 8H8zM9 10l6 7M12 20h9"/></svg></button>
-    <hr><button class="k" id="more" aria-label="Renk ve ayarlar"><i></i></button>
-    <button class="k" id="lbtn" aria-label="Katmanlar" title="Katmanlar"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
-    <button class="k" id="undo" aria-label="Geri al" title="Geri al"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6"/></svg></button>
-    <button class="k" id="redo" aria-label="Yinele" title="Yinele"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6"/></svg></button>
+    <button class="k" data-t="spray" aria-label="Sprey" title="Sprey"><svg viewBox="0 0 24 24"><path d="M3 3h.01" /><path d="M7 5h.01" /><path d="M11 7h.01" /><path d="M3 7h.01" /><path d="M7 9h.01" /><path d="M3 11h.01" /><rect width="4" height="4" x="15" y="5" /><path d="m19 9 2 2v10c0 .6-.4 1-1 1h-6c-.6 0-1-.4-1-1V11l2-2" /><path d="m13 14 8-2" /><path d="m13 19 8-2" /></svg></button>
+    <button class="k" data-t="pen" aria-label="Kalem" title="Kalem"><svg viewBox="0 0 24 24"><path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z" /><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18" /><path d="m2.3 2.3 7.286 7.286" /><circle cx="11" cy="11" r="2" /></svg></button>
+    <button class="k" data-t="marker" aria-label="Marker" title="Marker"><svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg></button>
+    <button class="k" data-t="erase" aria-label="Silgi" title="Silgi"><svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /><path d="M22 21H7" /><path d="m5 11 9 9" /></svg></button>
+    <hr><button class="k" id="more" aria-label="Renk"><i></i></button>
+    <button class="k" id="lbtn" aria-label="Katmanlar" title="Katmanlar"><svg viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" /><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" /></svg></button>
+    <button class="k" id="undo" aria-label="Geri al" title="Geri al"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></svg></button>
+    <button class="k" id="redo" aria-label="Yinele" title="Yinele"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" /></svg></button>
+    <button class="k" id="menu" aria-label="Menü" title="Menü"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg></button>
     <div id="fly">
-      <div id="colors"><input id="pick" type="color" value="#ff5a1f" aria-label="Özel renk"></div>
-      <label>Kalınlık<input id="size" type="range" min="3" max="80" value="24"></label>
-      <label>Basınç<input id="sens" type="range" min="30" max="250" value="100"></label>
-      <div class="row"><select id="cap" aria-label="Sprey ucu"><option value="normal">Normal uç</option><option value="thin">İnce uç</option><option value="fat">Geniş uç</option><option value="splat">Sıçratma</option></select><button id="drip" class="on">Akma</button></div>
-      <div class="row"><select id="bg" aria-label="Duvar"><option value="black">Siyah</option><option value="brick">Tuğla</option><option value="concrete">Beton</option><option value="paper">Kağıt</option></select><button id="side">Tarafı değiştir</button></div>
-      <div class="row"><button id="clear">Temizle</button><button id="save">PNG kaydet</button></div>
+      <div class="s tool"><svg id="prev" viewBox="0 0 232 56"><path d="M24 34C62 4 92 52 130 30S188 12 208 26"/></svg>
+        <label>Boyut<input id="size" type="range" min="3" max="80" value="24"></label>
+        <label>Basınç hassasiyeti<input id="sens" type="range" min="30" max="250" value="100"></label></div>
+      <div class="s spray"><input id="cap" type="hidden" value="normal"><div class="seg"><button data-c="normal">Normal</button><button data-c="thin">İnce</button><button data-c="fat">Geniş</button><button data-c="splat">Sıçrat</button></div><button id="drip" class="on">Boya akması</button></div>
+      <div class="s color"><div id="colors"><button id="mixbtn" aria-label="Renk karıştır"><svg viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></svg></button></div>
+        <div id="mix"><div id="sv"><b></b></div><div id="hue"><b></b></div><output id="hex"></output></div></div>
+      <div class="s menu"><select id="bg" aria-label="Duvar"><option value="black">Siyah duvar</option><option value="brick">Tuğla duvar</option><option value="concrete">Beton duvar</option><option value="paper">Kağıt</option></select>
+        <button id="side">Paneli diğer tarafa al</button><button id="save">PNG kaydet</button><button id="clear">Çizimi temizle</button></div>
     </div>
   </div>
 </div>
@@ -188,22 +213,35 @@
     b.textContent = text; b.onclick = fn; b.disabled = !!off; if (on) b.className = 'on';
     parent.appendChild(b);
   }
+  var I = {eye:'<svg viewBox="0 0 24 24"><path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0" /><circle cx="12" cy="12" r="3" /></svg>',off:'<svg viewBox="0 0 24 24"><path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49" /><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242" /><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143" /><path d="m2 2 20 20" /></svg>',add:'<svg viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></svg>',del:'<svg viewBox="0 0 24 24"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>',up:'<svg viewBox="0 0 24 24"><path d="m5 12 7-7 7 7" /><path d="M12 19V5" /></svg>',down:'<svg viewBox="0 0 24 24"><path d="M12 5v14" /><path d="m19 12-7 7-7-7" /></svg>'};
+  function ib(parent, icon, label, fn, dis) {
+    var b = parent.appendChild(document.createElement('button'));
+    b.className = 'i'; b.innerHTML = I[icon]; b.setAttribute('aria-label', label); b.disabled = !!dis; b.onclick = fn; return b;
+  }
+  function el(parent, tag, cls) { var n = parent.appendChild(document.createElement(tag)); n.className = cls || ''; return n; }
   function panel() {
     var p = $('lp'), i = layers.indexOf(active); p.textContent = '';
+    var head = el(p, 'header'); el(head, 'span').textContent = 'Katmanlar';
+    ib(head, 'add', 'Katman ekle', add, layers.length >= MAX);
+    var list = el(p, 'div', 'list');
     layers.slice().reverse().forEach(function (l) {
-      var row = p.appendChild(document.createElement('div'));
-      btn(row, 'Katman ' + l.id, function () { flush(); use(l); l.on = true; arrange(); persist(); }, l === active);
-      btn(row, l.on ? 'Açık' : 'Gizli', function () { flush(); l.on = !l.on; arrange(); persist(); });
+      var row = el(list, 'div', 'lay' + (l === active ? ' on' : '') + (l.on ? '' : ' off'));
+      var th = el(row, 'button', 'th'), c = el(th, 'canvas');
+      c.width = 224; c.height = 140;
+      var w = stage.clientWidth * D, h = stage.clientHeight * D, s = Math.min(224 / w, 140 / h);
+      c.getContext('2d').drawImage(l.c, 0, 0, w, h, (224 - w * s) / 2, (140 - h * s) / 2, w * s, h * s);
+      el(th, 'span').textContent = l.id;
+      th.setAttribute('aria-label', 'Katman ' + l.id);
+      th.onclick = function () { flush(); use(l); l.on = true; arrange(); persist(); };
+      ib(row, l.on ? 'eye' : 'off', l.on ? 'Gizle' : 'Göster', function () { flush(); l.on = !l.on; arrange(); persist(); });
     });
-    var a = p.appendChild(document.createElement('div')), m = p.appendChild(document.createElement('div'));
-    btn(a, 'Ekle', add, false, layers.length >= MAX);
-    var sure = false;
-    btn(a, 'Sil', function () {
-      if (!sure) { sure = true; this.textContent = 'Emin misin?'; return; }
+    var foot = el(p, 'footer'), sure = false;
+    ib(foot, 'up', 'Yukarı taşı', function () { move(1); }, i === layers.length - 1);
+    ib(foot, 'down', 'Aşağı taşı', function () { move(-1); }, i === 0);
+    ib(foot, 'del', 'Katmanı sil (iki kez dokun)', function () {
+      if (!sure) { sure = true; this.classList.add('sure'); return; }
       remove();
-    }, false, layers.length < 2);
-    btn(m, 'Yukarı', function () { move(1); }, false, i === layers.length - 1);
-    btn(m, 'Aşağı', function () { move(-1); }, false, i === 0);
+    }, layers.length < 2);
   }
   function add() {
     flush();
@@ -427,7 +465,7 @@
       if (!cur) {
         var erase = side;
         pid = e.pointerId; dirty = true; clearTimeout(saveTimer);
-        cur = { side: side, tool: erase ? 'erase' : tool, color: color, size: +$('size').value, sens: $('sens').value / 100, cap: $('cap').value, last: p, anchor: p, dwell: 0, run: 0, wet: {} };
+        cur = { side: side, tool: erase ? 'erase' : tool, color: color, size: erase ? cfg.erase[0] : +$('size').value, sens: (erase ? cfg.erase[1] : $('sens').value) / 100, cap: $('cap').value, last: p, anchor: p, dwell: 0, run: 0, wet: {} };
         if (cur.tool === 'spray') { stamps(); spray(p[0], p[1], p[2], .7); }
         bar.style.pointerEvents = $('lp').style.pointerEvents = 'none';
         if (!active.on) { active.on = true; arrange(); }
@@ -442,24 +480,86 @@
   });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
-  var tools = document.querySelectorAll('[data-t]');
-  function setTool(t) { tool = t; tools.forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); if (b.dataset.t === t) $('glide').style.transform = 'translateY(' + b.offsetTop + 'px)'; }); }
+  var tools = document.querySelectorAll('[data-t]'), fly = $('fly');
+  var cfg = { spray: [24, 100], pen: [16, 100], marker: [30, 100], erase: [24, 100] };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem('dd-tools'))); } catch (e) {}
+  function preview() {
+    var w = $('size').value * { spray: 1.4, pen: .6, marker: 1, erase: 2.5 }[tool];
+    $('prev').style.strokeWidth = Math.min(40, w);
+    $('prev').style.strokeDasharray = tool === 'spray' ? '1 5' : 'none';
+  }
+  function setTool(t) {
+    tool = t; fly.dataset.k = t; $('size').value = cfg[t][0]; $('sens').value = cfg[t][1]; preview();
+    tools.forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); if (b.dataset.t === t) $('glide').style.transform = 'translateY(' + b.offsetTop + 'px)'; });
+  }
+  function close() { fly.classList.remove('open'); }
+  function open(m, btn) {
+    if (fly.classList.contains('open') && fly.dataset.m === m) return close();
+    fly.dataset.m = m; $('mix').classList.remove('open'); fly.classList.add('open'); $('lp').hidden = true; $('lbtn').classList.remove('on'); knobs(); place(btn);
+  }
+  function place(btn) {
+    var top = bar.getBoundingClientRect().top, h = fly.offsetHeight;
+    fly.style.top = Math.max(8 - top, Math.min(btn.offsetTop + 24 - h / 2, innerHeight - 8 - top - h)) + 'px';
+  }
   setTool(tool);
-  $('more').onclick = function () { $('fly').classList.toggle('open'); };
-  pad.addEventListener('pointerdown', function () { $('fly').classList.remove('open'); });
-  function ink(c) { document.documentElement.style.setProperty('--ink', c); }
-  tools.forEach(function (b) { b.onclick = function () { setTool(b.dataset.t); }; });
-  function setColor(c, el) {
-    color = c; ink(c); if (tool === 'erase') setTool('spray');
+  tools.forEach(function (b) { b.onclick = function () {
+    if (tool === b.dataset.t) return open('tool', b);
+    close(); setTool(b.dataset.t);
+  }; });
+  $('more').onclick = function () { open('color', this); };
+  $('menu').onclick = function () { open('menu', this); };
+  pad.addEventListener('pointerdown', function () { close(); $('lp').hidden = true; $('lbtn').classList.remove('on'); });
+  $('size').oninput = $('sens').oninput = function () {
+    cfg[tool] = [+$('size').value, +$('sens').value]; preview();
+    try { localStorage.setItem('dd-tools', JSON.stringify(cfg)); } catch (e) {}
+  };
+  var caps = document.querySelectorAll('[data-c]');
+  function setCap(v) { $('cap').value = v; caps.forEach(function (b) { b.classList.toggle('on', b.dataset.c === v); }); }
+  caps.forEach(function (b) { b.onclick = function () { setCap(b.dataset.c); }; });
+  setCap('normal');
+
+  var hsv = [18, .88, 1];
+  function rgbHex(h, s, v) {
+    return '#' + [5, 3, 1].map(function (n) {
+      var k = (n + h / 60) % 6;
+      return Math.round(255 * (v - v * s * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0');
+    }).join('');
+  }
+  function fromHex(c) {
+    var n = parseInt(c.slice(1), 16), r = (n >> 16) / 255, g = (n >> 8 & 255) / 255, b = (n & 255) / 255;
+    var v = Math.max(r, g, b), d = v - Math.min(r, g, b);
+    var h = !d ? hsv[0] : v === r ? ((g - b) / d + 6) % 6 : v === g ? (b - r) / d + 2 : (r - g) / d + 4;
+    hsv = [d ? h * 60 : h, v ? d / v : 0, v];
+  }
+  function knobs() {
+    var sv = $('sv');
+    sv.style.background = 'linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(' + hsv[0] + ',100%,50%))';
+    sv.firstChild.style.left = hsv[1] * 100 + '%'; sv.firstChild.style.top = (1 - hsv[2]) * 100 + '%';
+    $('hue').firstChild.style.left = hsv[0] / 3.6 + '%'; $('hex').textContent = color.toUpperCase();
+  }
+  function drag(node, fn) {
+    function go(e) {
+      var r = node.getBoundingClientRect();
+      fn(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)));
+      setColor(rgbHex(hsv[0], hsv[1], hsv[2]), null, true); knobs();
+    }
+    node.onpointerdown = function (e) { node.setPointerCapture(e.pointerId); go(e); };
+    node.onpointermove = function (e) { if (node.hasPointerCapture(e.pointerId)) go(e); };
+  }
+  drag($('sv'), function (x, y) { hsv[1] = x; hsv[2] = 1 - y; });
+  drag($('hue'), function (x) { hsv[0] = Math.min(359.9, x * 360); });
+  $('mixbtn').onclick = function () { $('mix').classList.toggle('open'); knobs(); place(tools[0]); };
+  function setColor(c, el, mixed) {
+    color = c; document.documentElement.style.setProperty('--ink', c); if (tool === 'erase') setTool('spray');
     document.querySelectorAll('.c').forEach(function (x) { x.classList.toggle('on', x === el); });
+    if (!mixed) { fromHex(c); knobs(); }
   }
   ['#ff5a1f', '#ffffff', '#111111', '#ffd60a', '#34c759', '#0a84ff', '#ff2d92'].forEach(function (c, i) {
     var b = document.createElement('button');
     b.className = 'c' + (i ? '' : ' on'); b.style.background = c; b.setAttribute('aria-label', 'Renk ' + c);
     b.onclick = function () { setColor(c, b); };
-    $('colors').insertBefore(b, $('pick'));
+    $('colors').insertBefore(b, $('mixbtn'));
   });
-  $('pick').oninput = function () { setColor(this.value); };
   $('drip').onclick = function () { drip = !drip; this.classList.toggle('on', drip); };
   $('undo').onclick = function () { step(-1); };
   $('redo').onclick = function () { step(1); };
@@ -473,12 +573,12 @@
     var g = o.getContext('2d'); g.drawImage(wall, 0, 0); layers.forEach(function (l) { if (l.on) g.drawImage(l.c, 0, 0); });
     o.toBlob(function (b) {
       var a = document.createElement('a');
-      a.href = URL.createObjectURL(b); a.download = 'dd-' + Date.now() + '.png'; a.click();
+      a.href = URL.createObjectURL(b); a.download = 'drippy-' + Date.now() + '.png'; a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
     });
   };
 
-  $('lbtn').onclick = function () { if (!ready) return; $('lp').hidden = !$('lp').hidden; this.classList.toggle('on', !$('lp').hidden); };
+  $('lbtn').onclick = function () { if (!ready) return; $('lp').hidden = !$('lp').hidden; this.classList.toggle('on', !$('lp').hidden); close(); if (!$('lp').hidden) panel(); };
   drawWall($('bg').value);
   // Önce kayıtlı katmanları yükle
   pad.width = Math.round(S * D);   // tanı raporu için
