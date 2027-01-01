@@ -41,32 +41,33 @@
     background: var(--bg);
   }
 
-  #cv { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
-  #bar { position:absolute; left:10px; top:50%; transform:translateY(-50%); max-height:88%; overflow-y:auto;
-    display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px 8px;
-    background:#1c1c1f; border-radius:18px; color:#fff; font:13px system-ui,sans-serif; }
+  #wall,#cv { position:absolute; left:0; top:0; touch-action:none; }
+  #bar { position:absolute; left:10px; top:50%; transform:translateY(-50%); max-height:90%; overflow-y:auto;
+    display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 8px;
+    background:#1c1c1f; border-radius:18px; color:#fff; font:12px system-ui,sans-serif; }
   #bar.right { left:auto; right:10px; }
-  #bar button { width:60px; min-height:40px; flex:none; border:0; border-radius:10px; background:#2e2e33; color:#fff; font:inherit; }
+  #bar button, #bar select { width:64px; min-height:36px; flex:none; border:0; border-radius:10px; background:#2e2e33; color:#fff; font:inherit; text-align:center; }
   #bar button.on { background:#fff; color:#000; }
-  #bar .c { width:32px; min-height:32px; height:32px; border-radius:50%; border:3px solid #1c1c1f; }
-  #bar .c.on { border-color:#888; outline:2px solid #fff; }
-  #bar input { writing-mode:vertical-lr; direction:rtl; height:90px; flex:none; touch-action:none; }
-  #info { position:absolute; top:28px; left:50%; transform:translateX(-50%); color:#999; font:13px system-ui,sans-serif; pointer-events:none; white-space:nowrap; }
+  #bar .c { width:28px; min-height:28px; height:28px; border-radius:50%; border:3px solid #1c1c1f; }
+  #bar .c.on { outline:2px solid #fff; }
+  #bar input[type=color] { width:40px; height:30px; flex:none; border:0; background:none; }
+  #bar input[type=range] { writing-mode:vertical-lr; direction:rtl; height:80px; flex:none; }
 </style>
 </head>
 <body>
 <div class="stage" id="stage">
-  <canvas id="cv"></canvas>
-  <div id="info">Kalemle çizmeye başla</div>
+  <canvas id="wall"></canvas><canvas id="cv"></canvas>
   <div id="bar">
-    <button id="pen" class="on">Kalem</button>
-    <button id="eraser">Silgi</button>
-    <button id="undo">Geri al</button>
-    <button id="clear">Temizle</button>
-    <div id="colors" style="display:contents"></div>
-    <span>Kalınlık</span><input id="size" type="range" min="2" max="60" value="10">
-    <span>Basınç</span><input id="sens" type="range" min="30" max="250" value="100" title="Yukarı: hafif basış daha kalın">
-    <button id="side">Taraf</button>
+    <button data-t="spray" class="on">Sprey</button><button data-t="pen">Kalem</button>
+    <button data-t="marker">Marker</button><button data-t="erase">Silgi</button>
+    <select id="cap" aria-label="Sprey ucu"><option value="normal">Normal</option><option value="thin">İnce</option><option value="fat">Geniş</option><option value="splat">Sıçratma</option></select>
+    <button id="drip" class="on">Akma</button>
+    <div id="colors" style="display:contents"></div><input id="pick" type="color" value="#ff5a1f" aria-label="Özel renk">
+    <span>Kalınlık</span><input id="size" type="range" min="3" max="80" value="24">
+    <span>Basınç</span><input id="sens" type="range" min="30" max="250" value="100">
+    <select id="bg" aria-label="Duvar"><option value="black">Siyah</option><option value="brick">Tuğla</option><option value="concrete">Beton</option><option value="paper">Kağıt</option></select>
+    <button id="undo">Geri al</button><button id="redo">Yinele</button>
+    <button id="clear">Temizle</button><button id="save">PNG kaydet</button><button id="side">Taraf</button>
   </div>
 </div>
 
@@ -94,107 +95,197 @@
 </script>
 <script>
 (function () {
-  var BG = '#000000';
-  var cv = document.getElementById('cv'), bar = document.getElementById('bar'), info = document.getElementById('info');
-  var ctx = cv.getContext('2d', { alpha: false, desynchronized: true });
-  var strokes = [], cur = null, pid = null, tool = 'pen', color = '#ffffff', dpr = 1;
   function $(id) { return document.getElementById(id); }
+  var cv = $('cv'), wall = $('wall'), stage = $('stage'), bar = $('bar');
+  var ctx = cv.getContext('2d', { desynchronized: true });
+  // Sabit kare tuval: ekran döndürülünce çizim bozulmaz
+  var D = window.devicePixelRatio || 1, S = Math.ceil(Math.max(screen.width, screen.height, innerWidth, innerHeight));
+  [cv, wall].forEach(function (c) { c.width = c.height = S * D; c.style.width = c.style.height = S + 'px'; });
+  ctx.scale(D, D);
 
-  function wipe() { ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.clientWidth, cv.clientHeight); }
-
-  // a -> b arası tek parça; noktalar [x, y, basınç]
-  function segment(s, a, b) {
-    var p = (a[2] + b[2]) / 2;
-    var w = s.size * (0.15 + 0.85 * Math.pow(p, 1 / s.sens));
-    if (s.erase) w *= 3;
-    ctx.strokeStyle = s.erase ? BG : s.color;
-    ctx.lineWidth = w; ctx.lineCap = 'round';
-    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] + 0.01, b[1]); ctx.stroke();
+  function drawWall(type) {
+    var g = wall.getContext('2d'), seed = 7;
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+    g.setTransform(D, 0, 0, D, 0, 0);
+    g.fillStyle = { black: '#000', brick: '#4a403c', concrete: '#85858a', paper: '#f4f1ea' }[type];
+    g.fillRect(0, 0, S, S);
+    if (type === 'brick') for (var y = 0, r = 0; y < S; y += 38, r++) for (var x = r % 2 ? -48 : 0; x < S; x += 96) {
+      g.fillStyle = 'hsl(' + (8 + rnd() * 12) + ',45%,' + (27 + rnd() * 11) + '%)';
+      g.fillRect(x + 2, y + 2, 92, 34);
+    }
+    if (type !== 'black') for (var i = 0; i < S * S / 60; i++) {
+      g.fillStyle = rnd() < .5 ? 'rgba(0,0,0,.09)' : 'rgba(255,255,255,.07)';
+      g.fillRect(rnd() * S, rnd() * S, 1 + rnd() * 2, 1 + rnd() * 2);
+    }
   }
 
-  function redraw() {
-    wipe();
-    var start = 0;
-    strokes.forEach(function (s, i) { if (s.clear) start = i + 1; });
-    strokes.slice(start).forEach(function (s) {
-      s.pts.forEach(function (p, i) { segment(s, s.pts[i - 1] || p, p); });
+  var tool = 'spray', color = '#ff5a1f', cur = null, pid = null, drips = [], dirty = false, drip = true;
+  var hist = [], at = -1, queue = Promise.resolve(), saveTimer;
+
+  // Kayıt: IndexedDB
+  var db = new Promise(function (ok) {
+    var q = indexedDB.open('dd', 1);
+    q.onupgradeneeded = function () { q.result.createObjectStore('s'); };
+    q.onsuccess = function () { ok(q.result); };
+    q.onerror = function () { ok(null); };
+  });
+  function persist() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(function () {
+      cv.toBlob(function (b) { db.then(function (d) { if (d) d.transaction('s', 'readwrite').objectStore('s').put(b, 'paint'); }); });
+    }, 800);
+  }
+  function snapshot() {
+    dirty = false;
+    var shot = createImageBitmap(cv);
+    queue = queue.then(function () { return shot; }).then(function (img) {
+      hist.splice(at + 1).forEach(function (b) { b.close(); });
+      hist.push(img); if (hist.length > 8) hist.shift().close();
+      at = hist.length - 1; persist();
+    });
+  }
+  function restore(img) {
+    ctx.globalCompositeOperation = 'source-over';
+    ctx.clearRect(0, 0, S, S);
+    if (img) ctx.drawImage(img, 0, 0, S, S);
+  }
+  function step(n) {
+    if (cur) return;
+    drips = []; if (dirty) snapshot();
+    queue = queue.then(function () {
+      if (hist[at + n]) { at += n; restore(hist[at]); persist(); }
     });
   }
 
-  function resize() {
-    var d = window.devicePixelRatio || 1;
-    var w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
-    if (w === cv.width && h === cv.height) return;
-    dpr = d; cv.width = w; cv.height = h;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    redraw();
+  function dot(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  function force(p) { return Math.pow(p, 1 / cur.sens); }
+
+  function spray(x, y, p, amount) {
+    var f = force(p), cap = cur.cap;
+    var R = cur.size * { normal: 1, thin: .45, fat: 2, splat: 1.5 }[cap] * (.5 + f * .7);
+    var n = Math.ceil((cap === 'splat' ? 5 : R * 1.6) * (.3 + f) * amount);
+    ctx.globalAlpha = .75;
+    for (var i = 0; i < n; i++) {
+      var a = Math.random() * 6.283, q = Math.random();
+      var d = R * (cap === 'splat' ? q : Math.pow(q, .8));
+      dot(x + Math.cos(a) * d, y + Math.sin(a) * d, cap === 'splat' ? .8 + Math.random() * R * .12 : .5 + Math.random() * 1.1);
+    }
+    ctx.globalAlpha = 1;
   }
 
-  function point(e, r) { return [e.clientX - r.left, e.clientY - r.top, e.pressure]; }
+  function line(a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+    var p = (a[2] + b[2]) / 2, w = cur.size * (.15 + .85 * force(p));
+    ctx.globalCompositeOperation = cur.tool === 'erase' ? 'destination-out' : 'source-over';
+    ctx.fillStyle = ctx.strokeStyle = cur.color;
+    if (cur.tool === 'spray') {
+      var k = Math.max(1, Math.ceil(len / 3));
+      for (var i = 1; i <= k; i++) spray(a[0] + dx * i / k, a[1] + dy * i / k, p, .35);
+    } else if (cur.tool === 'marker') {   // kesik uçlu marker
+      var ox = w * .45, oy = -w * .45;
+      ctx.lineWidth = 3; ctx.lineJoin = 'round';
+      ctx.beginPath(); ctx.moveTo(a[0] - ox, a[1] - oy); ctx.lineTo(a[0] + ox, a[1] + oy);
+      ctx.lineTo(b[0] + ox, b[1] + oy); ctx.lineTo(b[0] - ox, b[1] - oy); ctx.closePath(); ctx.fill(); ctx.stroke();
+    } else {
+      ctx.lineCap = 'round'; ctx.lineWidth = cur.tool === 'erase' ? w * 2.5 : w * .6;
+      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] + .01, b[1]); ctx.stroke();
+    }
+  }
+
+  function tick() {
+    if (cur && cur.tool === 'spray') {
+      var l = cur.last;
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = cur.color;
+      spray(l[0], l[1], l[2], .25);
+      cur.dwell = Math.hypot(l[0] - cur.anchor[0], l[1] - cur.anchor[1]) < 6 ? cur.dwell + 1 : 0;
+      if (!cur.dwell) cur.anchor = l;
+      if (drip && cur.dwell > 30) {
+        drips.push({ x: l[0] + (Math.random() - .5) * cur.size, y: l[1], r: 1.5 + cur.size * .07, left: 40 + Math.random() * 120, color: cur.color });
+        cur.dwell = 0;
+      }
+    }
+    drips = drips.filter(function (d) {
+      ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = d.color;
+      d.y += 1.2; d.left -= 1.2; d.r *= .996;
+      dot(d.x, d.y, d.r);
+      if (d.left > 0) return true;
+      dot(d.x, d.y, d.r * 1.35); return false;
+    });
+    if (dirty && !cur && !drips.length) snapshot();
+    requestAnimationFrame(tick);
+  }
 
   function end() { cur = null; pid = null; bar.style.pointerEvents = ''; }
-
   function handle(e) {
-    if (e.pointerType !== 'pen') {
-      if (!cur) info.textContent = 'Parmak / avuç: yok sayılıyor';
-      return;
-    }
+    if (e.pointerType !== 'pen' || (pid !== null && e.pointerId !== pid)) return;
     e.preventDefault();
-    if (pid !== null && e.pointerId !== pid) return;
-    var side = (e.buttons & 34) !== 0;   // yan tuş (2) veya silgi ucu (32)
-    info.textContent = 'S Pen, basınç ' + e.pressure.toFixed(2) + (side ? ', yan tuş' : '');
+    var side = (e.buttons & 34) !== 0;
     var list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
     if (!list.length) list = [e];
     var r = cv.getBoundingClientRect();
     list.forEach(function (ev) {
-      if (ev.pressure <= 0) { if (cur) end(); return; }   // kalem havada
-      var p = point(ev, r);
+      if (ev.pressure <= 0) { if (cur) end(); return; }
+      var p = [ev.clientX - r.left, ev.clientY - r.top, ev.pressure];
       if (!cur) {
-        pid = e.pointerId;
-        cur = { erase: side || tool === 'eraser', color: color, size: +$('size').value, sens: $('sens').value / 100, pts: [] };
-        strokes.push(cur);
-        bar.style.pointerEvents = 'none';   // çizerken avuç düğmelere basmasın
+        pid = e.pointerId; dirty = true;
+        cur = { tool: side ? 'erase' : tool, color: color, size: +$('size').value, sens: $('sens').value / 100, cap: $('cap').value, last: p, anchor: p, dwell: 0 };
+        bar.style.pointerEvents = 'none';
       }
-      segment(cur, cur.pts[cur.pts.length - 1] || p, p);
-      cur.pts.push(p);
+      line(cur.last, p); cur.last = p;
     });
   }
-
-  cv.addEventListener('pointerdown', function (e) {
-    if (e.pointerType === 'pen') cv.setPointerCapture(e.pointerId);
-    handle(e);
-  });
+  cv.addEventListener('pointerdown', function (e) { if (e.pointerType === 'pen') cv.setPointerCapture(e.pointerId); handle(e); });
   cv.addEventListener('pointermove', handle);
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) {
     cv.addEventListener(n, function (e) { if (e.pointerId === pid) end(); });
   });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
-  function setTool(t) {
-    tool = t;
-    $('pen').classList.toggle('on', t === 'pen');
-    $('eraser').classList.toggle('on', t === 'eraser');
+  var tools = document.querySelectorAll('[data-t]');
+  function setTool(t) { tool = t; tools.forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); }); }
+  tools.forEach(function (b) { b.onclick = function () { setTool(b.dataset.t); }; });
+  function setColor(c, el) {
+    color = c; if (tool === 'erase') setTool('spray');
+    document.querySelectorAll('.c').forEach(function (x) { x.classList.toggle('on', x === el); });
   }
-  $('pen').onclick = function () { setTool('pen'); };
-  $('eraser').onclick = function () { setTool('eraser'); };
-  $('undo').onclick = function () { strokes.pop(); redraw(); };
-  $('clear').onclick = function () {   // Geri al ile geri gelir
-    if (strokes.length && !strokes[strokes.length - 1].clear) { strokes.push({ clear: true, pts: [] }); redraw(); }
-  };
-  $('side').onclick = function () { bar.classList.toggle('right'); };
-  ['#ffffff', '#ff3b30', '#ffcc00', '#34c759', '#0a84ff'].forEach(function (c, i) {
+  ['#ff5a1f', '#ffffff', '#111111', '#ffd60a', '#34c759', '#0a84ff', '#ff2d92'].forEach(function (c, i) {
     var b = document.createElement('button');
-    b.className = 'c' + (i ? '' : ' on'); b.style.background = c;
-    b.setAttribute('aria-label', 'Renk ' + c);
-    b.onclick = function () {
-      color = c; setTool('pen');
-      document.querySelectorAll('.c').forEach(function (x) { x.classList.toggle('on', x === b); });
-    };
+    b.className = 'c' + (i ? '' : ' on'); b.style.background = c; b.setAttribute('aria-label', 'Renk ' + c);
+    b.onclick = function () { setColor(c, b); };
     $('colors').appendChild(b);
   });
+  $('pick').oninput = function () { setColor(this.value); };
+  $('drip').onclick = function () { drip = !drip; this.classList.toggle('on', drip); };
+  $('undo').onclick = function () { step(-1); };
+  $('redo').onclick = function () { step(1); };
+  $('clear').onclick = function () { drips = []; restore(null); snapshot(); };
+  $('side').onclick = function () { bar.classList.toggle('right'); };
+  try { $('bg').value = localStorage.getItem('dd-bg') || 'black'; } catch (e) {}
+  $('bg').onchange = function () { drawWall(this.value); try { localStorage.setItem('dd-bg', this.value); } catch (e) {} };
+  $('save').onclick = function () {
+    var o = document.createElement('canvas');
+    o.width = Math.min(cv.width, stage.clientWidth * D); o.height = Math.min(cv.height, stage.clientHeight * D);
+    var g = o.getContext('2d'); g.drawImage(wall, 0, 0); g.drawImage(cv, 0, 0);
+    o.toBlob(function (b) {
+      var a = document.createElement('a');
+      a.href = URL.createObjectURL(b); a.download = 'dd-' + Date.now() + '.png'; a.click();
+      setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
+    });
+  };
 
-  new ResizeObserver(resize).observe(cv);
-  resize();
+  drawWall($('bg').value);
+  // Önce kayıtlı çizimi yükle, sonra ilk geri alma noktasını al
+  cv.style.pointerEvents = 'none';
+  db.then(function (d) {
+    if (!d) return null;
+    return new Promise(function (ok) {
+      var q = d.transaction('s').objectStore('s').get('paint');
+      q.onsuccess = function () { ok(q.result ? createImageBitmap(q.result) : null); };
+      q.onerror = function () { ok(null); };
+    });
+  }).then(function (img) {
+    if (img) ctx.drawImage(img, 0, 0, img.width / D, img.height / D);
+  }).catch(function () {}).then(function () { snapshot(); cv.style.pointerEvents = ''; requestAnimationFrame(tick); });
 })();
 </script>
 </body>
