@@ -33,12 +33,13 @@
     new PerformanceObserver(function (l) { l.getEntries().forEach(function (x) { long.push(x.duration); }); }).observe({ entryTypes: ['longtask'] });
   } catch (e) {}
 
-  var keys = {};
+  var keys = {}, seq = [], prev = '';
   ['pointerover', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'contextmenu', 'auxclick'].forEach(function (n) {
     addEventListener(n, function (e) {
       if (e.pointerType === 'finger' || e.pointerType === 'touch' || e.pointerType === 'mouse') return;
       var k = n + ' button=' + e.button + ' buttons=' + e.buttons + (e.pressure > 0 ? ' temas' : ' hava');
       keys[k] = (keys[k] || 0) + 1;
+      if (k !== prev) { prev = k; seq.push((e.timeStamp / 1000).toFixed(2) + ' sn ' + k); if (seq.length > 60) seq.shift(); }
     }, true);
   });
   function sum(a) {
@@ -48,7 +49,7 @@
     return 'orta ' + q(.5) + ' / %95 ' + q(.95) + ' / en çok ' + q(1) + ' ms';
   }
   function report() {
-    var out = ['DD TANI sürüm 12', navigator.userAgent,
+    var out = ['DD TANI sürüm 13', navigator.userAgent,
       'ekran ' + screen.width + 'x' + screen.height + ' dpr ' + devicePixelRatio + ' tuval ' + cv.width,
       'düşük gecikme: ' + 'kapalı',
       'uzun takılma (>50 ms): ' + long.length + ' adet, ' + sum(long)];
@@ -60,7 +61,8 @@
     });
     out.push('', '[kalem tuşu]');
     Object.keys(keys).forEach(function (k) { out.push(k + ' x' + keys[k]); });
-    return out.join('\n');
+    out.push('', '[tuş sırası, son 60 değişim]', 'mod: ' + document.getElementById('keymode').textContent);
+    return out.concat(seq).join('\n');
   }
 
   var ui = document.createElement('div');
@@ -79,5 +81,5 @@
     try { localStorage.setItem('dd-ld', get('dd-ld') === '1' ? '0' : '1'); } catch (e) {}
     b[1].textContent = 'Yenileniyor…'; setTimeout(function () { location.reload(); }, 3500);
   };
-  b[2].onclick = function () { stats = {}; long = []; keys = {}; box.style.display = 'none'; b[0].textContent = 'Rapor'; };
+  b[2].onclick = function () { stats = {}; long = []; keys = {}; seq = []; prev = ''; box.style.display = 'none'; b[0].textContent = 'Rapor'; };
 })();
