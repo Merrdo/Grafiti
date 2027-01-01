@@ -34,10 +34,11 @@
   } catch (e) {}
 
   var keys = {}, seq = [], prev = '';
-  ['pointerover', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'contextmenu', 'auxclick'].forEach(function (n) {
+  ['pointerover', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'contextmenu', 'auxclick', 'pointerleave', 'touchstart', 'touchend', 'touchcancel', 'mousedown', 'mouseup'].forEach(function (n) {
     addEventListener(n, function (e) {
-      if (e.pointerType === 'finger' || e.pointerType === 'touch' || e.pointerType === 'mouse') return;
-      var k = n + ' button=' + e.button + ' buttons=' + e.buttons + (e.pressure > 0 ? ' temas' : ' hava');
+      var touch = e.changedTouches && e.changedTouches[0];
+      var k = touch ? n + ' tür=' + (touch.touchType || '?') + ' güç=' + (touch.force > 0 ? 'var' : 'yok')
+        : n + ' ' + (e.pointerType || '') + ' button=' + e.button + ' buttons=' + e.buttons + (e.pressure > 0 ? ' temas' : ' hava');
       keys[k] = (keys[k] || 0) + 1;
       if (k !== prev) { prev = k; seq.push((e.timeStamp / 1000).toFixed(2) + ' sn ' + k); if (seq.length > 60) seq.shift(); }
     }, true);
@@ -49,7 +50,7 @@
     return 'orta ' + q(.5) + ' / %95 ' + q(.95) + ' / en çok ' + q(1) + ' ms';
   }
   function report() {
-    var out = ['DD TANI sürüm 14', navigator.userAgent,
+    var out = ['DD TANI sürüm 15', navigator.userAgent,
       'ekran ' + screen.width + 'x' + screen.height + ' dpr ' + devicePixelRatio + ' tuval ' + cv.width,
       'düşük gecikme: ' + 'kapalı',
       'uzun takılma (>50 ms): ' + long.length + ' adet, ' + sum(long)];
