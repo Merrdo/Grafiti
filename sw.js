@@ -1,4 +1,4 @@
-const CACHE = 'dd-v6'; // dosyaları değiştirince sürümü artır
+const CACHE = 'dd-v8'; // dosyaları değiştirince sürümü artır
 const ASSETS = [
   './', './index.html', './manifest.json', './tani.js',
   './icons/icon-192.png', './icons/icon-512.png',
@@ -6,7 +6,7 @@ const ASSETS = [
 ];
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS)));
+  e.waitUntil(caches.open(CACHE).then(c => c.addAll(ASSETS.map(u => new Request(u, { cache: 'reload' })))));
   self.skipWaiting();
 });
 
@@ -21,7 +21,7 @@ self.addEventListener('activate', e => {
 self.addEventListener('fetch', e => {
   if (e.request.method !== 'GET') return;
   e.respondWith(
-    fetch(e.request)
+    fetch(e.request, { cache: 'no-cache' })
       .then(res => {
         const copy = res.clone();
         caches.open(CACHE).then(c => c.put(e.request, copy));

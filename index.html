@@ -52,11 +52,20 @@
   #bar .c.on { outline:2px solid #fff; }
   #bar input[type=color] { width:40px; height:30px; flex:none; border:0; background:none; }
   #bar input[type=range] { writing-mode:vertical-lr; direction:rtl; height:80px; flex:none; }
+  .ly { position:absolute; left:0; top:0; pointer-events:none; }
+  #lp { position:absolute; right:10px; top:50%; transform:translateY(-50%); z-index:4; display:flex; flex-direction:column; gap:6px; padding:10px; background:#1c1c1f; border-radius:16px; }
+  #lp[hidden] { display:none; }
+  #bar.right ~ #lp, #lp.left { left:10px; right:auto; }
+  #lp div { display:flex; gap:6px; }
+  #lp button { flex:1; min-width:52px; min-height:38px; border:0; border-radius:10px; background:#2e2e33; color:#fff; font:13px system-ui,sans-serif; }
+  #lp button.on { background:#fff; color:#000; }
+  #lp button:disabled { opacity:.35; }
 </style>
 </head>
 <body>
 <div class="stage" id="stage">
-  <canvas id="wall"></canvas><canvas id="cv"></canvas>
+  <canvas id="wall"></canvas><div id="layers"></div><div id="cv"></div>
+  <div id="lp" hidden></div>
   <div id="bar">
     <button data-t="spray" class="on">Sprey</button><button data-t="pen">Kalem</button>
     <button data-t="marker">Marker</button><button data-t="erase">Silgi</button>
@@ -66,6 +75,7 @@
     <span>Kalınlık</span><input id="size" type="range" min="3" max="80" value="24">
     <span>Basınç</span><input id="sens" type="range" min="30" max="250" value="100">
     <select id="bg" aria-label="Duvar"><option value="black">Siyah</option><option value="brick">Tuğla</option><option value="concrete">Beton</option><option value="paper">Kağıt</option></select>
+    <button id="lbtn">Katmanlar</button>
     <button id="undo">Geri al</button><button id="redo">Yinele</button>
     <button id="clear">Temizle</button><button id="save">PNG kaydet</button><button id="side">Taraf</button>
   </div>
@@ -96,12 +106,11 @@
 <script>
 (function () {
   function $(id) { return document.getElementById(id); }
-  var cv = $('cv'), wall = $('wall'), stage = $('stage'), bar = $('bar');
-  var ctx = cv.getContext('2d');
+  var pad = $('cv'), cv, wall = $('wall'), stage = $('stage'), bar = $('bar');
+  var ctx;
   // Sabit kare tuval: ekran döndürülünce çizim bozulmaz
   var D = Math.min(window.devicePixelRatio || 1, 1.5), S = Math.ceil(Math.max(screen.width, screen.height, innerWidth, innerHeight));
-  [cv, wall].forEach(function (c) { c.width = c.height = S * D; c.style.width = c.style.height = S + 'px'; });
-  ctx.scale(D, D);
+  [pad, wall].forEach(function (c) { c.width = c.height = S * D; c.style.width = c.style.height = S + 'px'; });
 
   function drawWall(type) {
     var g = wall.getContext('2d'), seed = 7;
@@ -121,8 +130,7 @@
 
   var tool = 'spray', color = '#ff5a1f', cur = null, pid = null, drips = [], dirty = false, drip = true;
   var hist = [], at = 0, box = null, saveTimer;
-  var base = document.createElement('canvas'); base.width = base.height = cv.width;   // onaylanmış çizimin kopyası
-  var bx = base.getContext('2d');
+  var base, bx, layers = [], active, ready = false;
 
   // Kayıt: IndexedDB
   var db = new Promise(function (ok) {
@@ -131,10 +139,97 @@
     q.onsuccess = function () { ok(q.result); };
     q.onerror = function () { ok(null); };
   });
+  // Katmanlar: her biri ayrı tuval + onaylanmış kopya
+  var MAX = 4;
+  function canvas() {
+    var c = document.createElement('canvas'); c.width = c.height = Math.round(S * D);
+    return c;
+  }
+  function makeLayer(id) {
+    var c = canvas(), b = canvas(), g = c.getContext('2d');
+    c.className = 'ly'; c.style.width = c.style.height = S + 'px'; g.scale(D, D);
+    return { id: id, c: c, g: g, b: b, bg: b.getContext('2d'), on: true, changed: false };
+  }
+  function find(id) { return layers.filter(function (l) { return l.id === id; })[0]; }
+  function use(l) { active = l; cv = l.c; ctx = l.g; base = l.b; bx = l.bg; }
+  function flush() { drips = []; if (dirty) commit(); }
+  function arrange() {   // dizi sırası = alttan üste
+    var box = $('layers'); box.textContent = '';
+    layers.forEach(function (l) { l.c.style.display = l.on ? '' : 'none'; box.appendChild(l.c); });
+    panel();
+  }
+  function btn(parent, text, fn, on, off) {
+    var b = document.createElement('button');
+    b.textContent = text; b.onclick = fn; b.disabled = !!off; if (on) b.className = 'on';
+    parent.appendChild(b);
+  }
+  function panel() {
+    var p = $('lp'), i = layers.indexOf(active); p.textContent = '';
+    layers.slice().reverse().forEach(function (l) {
+      var row = p.appendChild(document.createElement('div'));
+      btn(row, 'Katman ' + l.id, function () { flush(); use(l); l.on = true; arrange(); persist(); }, l === active);
+      btn(row, l.on ? 'Açık' : 'Gizli', function () { flush(); l.on = !l.on; arrange(); persist(); });
+    });
+    var a = p.appendChild(document.createElement('div')), m = p.appendChild(document.createElement('div'));
+    btn(a, 'Ekle', add, false, layers.length >= MAX);
+    var sure = false;
+    btn(a, 'Sil', function () {
+      if (!sure) { sure = true; this.textContent = 'Emin misin?'; return; }
+      remove();
+    }, false, layers.length < 2);
+    btn(m, 'Yukarı', function () { move(1); }, false, i === layers.length - 1);
+    btn(m, 'Aşağı', function () { move(-1); }, false, i === 0);
+  }
+  function add() {
+    flush();
+    var id = 1; while (find(id)) id++;
+    var l = makeLayer(id); l.changed = true;
+    layers.splice(layers.indexOf(active) + 1, 0, l); use(l); arrange(); persist();
+  }
+  function remove() {
+    drips = []; dirty = false; box = null;
+    var id = active.id, i = layers.indexOf(active);
+    layers.splice(i, 1);
+    hist = hist.filter(function (h, k) { if (h.id === id && k < at) at--; return h.id !== id; });
+    use(layers[Math.max(0, i - 1)]); arrange(); persist();
+  }
+  function move(n) {
+    flush();
+    var i = layers.indexOf(active);
+    layers.splice(i, 1); layers.splice(i + n, 0, active); arrange(); persist();
+  }
+
+  // Otomatik güncelleme: yeni sürüm devreye girince çizimi kaydedip bir kez yenile
+  if ('serviceWorker' in navigator) {
+    var had = !!navigator.serviceWorker.controller, reloading = false;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!had) { had = true; return; }   // ilk kurulum
+      if (reloading) return;
+      reloading = true;
+      (function wait() {
+        if (cur || drips.length || !ready) return setTimeout(wait, 500);
+        if (dirty) commit();
+        store(); setTimeout(function () { location.reload(); }, 1500);
+      })();
+    });
+    var check = function () {
+      navigator.serviceWorker.getRegistration().then(function (r) { if (r) r.update().catch(function () {}); });
+    };
+    check();
+    document.addEventListener('visibilitychange', function () { if (!document.hidden) check(); });
+  }
+
   // Kayıt yalnızca kalem boştayken, 3 sn sonra
+  function save(key, value) { db.then(function (d) { if (d) d.transaction('s', 'readwrite').objectStore('s').put(value, key); }); }
   function store() {
     clearTimeout(saveTimer);
-    base.toBlob(function (b) { db.then(function (d) { if (d) d.transaction('s', 'readwrite').objectStore('s').put(b, 'paint'); }); });
+    if (!ready) return;
+    layers.forEach(function (l) {
+      if (!l.changed) return;
+      l.changed = false;
+      l.b.toBlob(function (blob) { save('layer' + l.id, blob); });
+    });
+    save('meta', { active: active.id, list: layers.map(function (l) { return { id: l.id, on: l.on }; }) });
   }
   function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(store, 3000); }
   document.addEventListener('visibilitychange', function () { if (document.hidden) store(); });
@@ -150,10 +245,12 @@
     return c;
   }
   function put(h, img) {
-    [ctx, bx].forEach(function (g) {
+    var l = find(h.id);
+    [l.g, l.bg].forEach(function (g) {
       g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       g.clearRect(h.x, h.y, img.width, img.height); g.drawImage(img, h.x, h.y); g.restore();
     });
+    l.changed = true;
   }
   function commit() {
     dirty = false;
@@ -162,7 +259,7 @@
     var w = Math.min(cv.width, Math.ceil(box[2] * D)) - x, h = Math.min(cv.height, Math.ceil(box[3] * D)) - y;
     box = null;
     if (w <= 0 || h <= 0) return;
-    var item = { x: x, y: y, b: cut(base, x, y, w, h), a: cut(cv, x, y, w, h) };
+    var item = { id: active.id, x: x, y: y, b: cut(base, x, y, w, h), a: cut(cv, x, y, w, h) };
     put(item, item.a);
     hist.splice(at); hist.push(item); if (hist.length > 15) hist.shift();
     at = hist.length; persist();
@@ -221,7 +318,7 @@
       if (!cur.nib) nib();
       var full = cur.tool === 'erase' ? w * 2.5 : cur.tool === 'marker' ? w : w * .6;
       var z = cur.nibSize * full / cur.nibFull;
-      var n = Math.max(1, Math.ceil(len / Math.max(1, full * (cur.tool === 'marker' ? .06 : .12))));
+      var n = Math.max(1, Math.ceil(len / (cur.tool === 'marker' ? Math.max(.7, 1.5 * w / cur.size) : Math.max(1, full * .12))));
       for (var j = 1; j <= n; j++) ctx.drawImage(cur.nib, a[0] + dx * j / n - z / 2, a[1] + dy * j / n - z / 2, z, z);
     }
   }
@@ -261,14 +358,14 @@
     requestAnimationFrame(tick);
   }
 
-  function end() { cur = null; pid = null; bar.style.pointerEvents = ''; }
+  function end() { cur = null; pid = null; bar.style.pointerEvents = $('lp').style.pointerEvents = ''; }
   function handle(e) {
     if (e.pointerType !== 'pen' || (pid !== null && e.pointerId !== pid)) return;
     e.preventDefault();
     var side = (e.buttons & 34) !== 0;
     var list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
     if (!list.length) list = [e];
-    var r = cv.getBoundingClientRect();
+    var r = pad.getBoundingClientRect();
     list.forEach(function (ev) {
       if (ev.pressure <= 0) { if (cur) end(); return; }
       var p = [ev.clientX - r.left, ev.clientY - r.top, ev.pressure];
@@ -276,15 +373,16 @@
         pid = e.pointerId; dirty = true; clearTimeout(saveTimer);
         cur = { tool: side ? 'erase' : tool, color: color, size: +$('size').value, sens: $('sens').value / 100, cap: $('cap').value, last: p, anchor: p, dwell: 0, run: 0 };
         if (cur.tool === 'spray') { stamps(); spray(p[0], p[1], p[2], .7); }
-        bar.style.pointerEvents = 'none';
+        bar.style.pointerEvents = $('lp').style.pointerEvents = 'none';
+        if (!active.on) { active.on = true; arrange(); }
       }
       line(cur.last, p); cur.last = p;
     });
   }
-  cv.addEventListener('pointerdown', function (e) { if (e.pointerType === 'pen') cv.setPointerCapture(e.pointerId); handle(e); });
-  cv.addEventListener('pointermove', handle);
+  pad.addEventListener('pointerdown', function (e) { if (e.pointerType === 'pen') pad.setPointerCapture(e.pointerId); handle(e); });
+  pad.addEventListener('pointermove', handle);
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) {
-    cv.addEventListener(n, function (e) { if (e.pointerId === pid) end(); });
+    pad.addEventListener(n, function (e) { if (e.pointerId === pid) end(); });
   });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
@@ -312,7 +410,7 @@
   $('save').onclick = function () {
     var o = document.createElement('canvas');
     o.width = Math.min(cv.width, stage.clientWidth * D); o.height = Math.min(cv.height, stage.clientHeight * D);
-    var g = o.getContext('2d'); g.drawImage(wall, 0, 0); g.drawImage(cv, 0, 0);
+    var g = o.getContext('2d'); g.drawImage(wall, 0, 0); layers.forEach(function (l) { if (l.on) g.drawImage(l.c, 0, 0); });
     o.toBlob(function (b) {
       var a = document.createElement('a');
       a.href = URL.createObjectURL(b); a.download = 'dd-' + Date.now() + '.png'; a.click();
@@ -320,19 +418,38 @@
     });
   };
 
+  $('lbtn').onclick = function () { if (!ready) return; $('lp').hidden = !$('lp').hidden; this.classList.toggle('on', !$('lp').hidden); };
   drawWall($('bg').value);
-  // Önce kayıtlı çizimi yükle, sonra ilk geri alma noktasını al
-  cv.style.pointerEvents = 'none';
-  db.then(function (d) {
-    if (!d) return null;
+  // Önce kayıtlı katmanları yükle
+  pad.width = Math.round(S * D);   // tanı raporu için
+  pad.style.pointerEvents = 'none';
+  function load(d, key) {
     return new Promise(function (ok) {
-      var q = d.transaction('s').objectStore('s').get('paint');
-      q.onsuccess = function () { ok(q.result ? createImageBitmap(q.result) : null); };
+      if (!d) return ok(null);
+      var q = d.transaction('s').objectStore('s').get(key);
+      q.onsuccess = function () { ok(q.result || null); };
       q.onerror = function () { ok(null); };
     });
-  }).then(function (img) {
-    if (img) { ctx.drawImage(img, 0, 0, img.width / D, img.height / D); bx.drawImage(cv, 0, 0); }
-  }).catch(function () {}).then(function () { cv.style.pointerEvents = ''; requestAnimationFrame(tick); });
+  }
+  function fill(l, blob) {
+    if (!blob) return null;
+    return createImageBitmap(blob).then(function (img) {
+      l.g.drawImage(img, 0, 0, img.width / D, img.height / D); l.bg.drawImage(l.c, 0, 0);
+    }).catch(function () {});
+  }
+  db.then(function (d) {
+    return load(d, 'meta').then(function (meta) {
+      var list = meta ? meta.list : [{ id: 1, on: true }];
+      return Promise.all(list.map(function (m) {
+        var l = makeLayer(m.id); l.on = m.on; layers.push(l);
+        // 'paint': eski tek katmanlı kayıt
+        return load(d, meta ? 'layer' + m.id : 'paint').then(function (blob) { l.changed = !meta; return fill(l, blob); });
+      })).then(function () {
+        layers.sort(function (a, b) { return list.findIndex(function (m) { return m.id === a.id; }) - list.findIndex(function (m) { return m.id === b.id; }); });
+        use((meta && find(meta.active)) || layers[layers.length - 1]);
+      });
+    });
+  }).then(function () { arrange(); ready = true; pad.style.pointerEvents = ''; requestAnimationFrame(tick); });
 })();
 </script>
 <script src="tani.js"></script>
