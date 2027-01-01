@@ -53,7 +53,7 @@
   .k svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
   #bar [data-t].on{color:#111}
   #lbtn.on,#menu.on{background:var(--key)}
-  #glide{position:absolute;left:8px;top:0;width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--ink);transition:transform .35s var(--ease),box-shadow .2s}
+  #glide{position:absolute;left:0;top:0;width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--ink);transition:transform .35s var(--ease),box-shadow .2s}
   hr{border:0;border-top:1px solid #3a3c44;margin:4px 8px}
   #more i{width:30px;height:30px;border-radius:50%;background:var(--ink);border:3px solid #fff;transition:background .25s}
   #fly{position:absolute;left:calc(100% + 12px);top:0;width:264px;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid #34363d;border-radius:24px;box-shadow:0 12px 36px #0008;
@@ -102,7 +102,8 @@
   #lp{right:12px;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;width:236px;max-height:calc(100vh - 16px);padding:12px;border-radius:24px;animation:in .3s var(--ease)}
   #lp[hidden]{display:none}
   #lp.left{left:12px;right:auto}
-  #lp header,#lp footer,.lay{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  #lp header,.lay{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  #lp header span{margin-right:auto}
   #lp header{padding-left:6px;font-size:15px;font-weight:600}
   .list{display:grid;gap:8px;overflow-y:auto;scrollbar-width:none;min-height:0}
   .lay{padding:6px;border-radius:16px;border:2px solid transparent;background:var(--key)}
@@ -114,6 +115,18 @@
   #lp .i svg{width:20px;height:20px}
   #lp .sure{background:#e5383b}
   #lp button:disabled{opacity:.3}
+  .grip{flex:none;align-self:center;width:48px;height:22px;display:grid;place-items:center;cursor:grab}
+  .grip::before{content:'';width:24px;height:4px;border-radius:2px;background:#5a5d68}
+  #bar.top{left:50%;right:auto;top:12px;transform:translateX(-50%);flex-direction:row;width:max-content}
+  #bar.top .grip{width:22px;height:48px}
+  #bar.top .grip::before{width:4px;height:24px}
+  #bar.top hr{border-top:0;border-left:1px solid #3a3c44;margin:8px 4px}
+  #bar.top #fly{transform-origin:center top;transform:translateY(-14px) scale(.94)}
+  #bar.top #fly.above{transform-origin:center bottom}
+  #bar.top #fly.open{transform:scale(var(--s,1))}
+  #bar.top #side{display:none}
+  .stage:has(#bar.top) #lp{max-height:calc(100vh - 170px)}
+  @media (max-width:600px){#bar.top{gap:2px;padding:6px}#bar.top .k{width:34px;height:34px;min-height:0}#bar.top .grip{width:14px;height:34px}#bar.top hr{margin:6px 1px}}
   @keyframes in{from{opacity:0;scale:.92}}
   @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
@@ -123,11 +136,11 @@
   <canvas id="wall"></canvas><div id="layers"></div><div id="cv"></div>
   <div id="lp" hidden></div>
   <div id="bar">
-    <span id="glide"></span>
+    <span id="glide"></span><span class="grip" title="Paneli taşı"></span>
     <button class="k" data-t="spray" aria-label="Sprey" title="Sprey"><svg viewBox="0 0 24 24"><path d="M3 3h.01" /><path d="M7 5h.01" /><path d="M11 7h.01" /><path d="M3 7h.01" /><path d="M7 9h.01" /><path d="M3 11h.01" /><rect width="4" height="4" x="15" y="5" /><path d="m19 9 2 2v10c0 .6-.4 1-1 1h-6c-.6 0-1-.4-1-1V11l2-2" /><path d="m13 14 8-2" /><path d="m13 19 8-2" /></svg></button>
     <button class="k" data-t="pen" aria-label="Kalem" title="Kalem"><svg viewBox="0 0 24 24"><path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z" /><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18" /><path d="m2.3 2.3 7.286 7.286" /><circle cx="11" cy="11" r="2" /></svg></button>
     <button class="k" data-t="marker" aria-label="Marker" title="Marker"><svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg></button>
-    <button class="k" data-t="erase" aria-label="Silgi" title="Silgi"><svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /><path d="M13 21H7" /><path d="m5 11 9 9" /></svg></button>
+    <button class="k" data-t="erase" aria-label="Silgi" title="Silgi"><svg viewBox="0 0 24 24"><path d="M14.3 3.7c1-1 2.5-1 3.4 0l2.6 2.6c1 1 1 2.5 0 3.4L9.7 20.3c-1 1-2.5 1-3.4 0l-2.6-2.6c-1-1-1-2.5 0-3.4Z" /><path d="m8.5 9.5 6 6" /></svg></button>
     <hr><button class="k" id="more" aria-label="Renk"><i></i></button>
     <button class="k" id="lbtn" aria-label="Katmanlar" title="Katmanlar"><svg viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" /><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" /></svg></button>
     <button class="k" id="undo" aria-label="Geri al" title="Geri al"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></svg></button>
@@ -135,14 +148,14 @@
     <button class="k" id="menu" aria-label="Menü" title="Menü"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg></button>
     <div id="fly">
       <div class="s tool"><svg id="prev" viewBox="0 0 232 64"><path d="M24 38C62 8 92 56 130 34S188 16 208 30"/></svg>
-        <label>Boyut<input id="size" type="range" min="3" max="80" value="24"></label>
+        <label>Boyut<input id="size" type="range" min="3" max="160" value="24"></label>
         <label>Basınç hassasiyeti<input id="sens" type="range" min="30" max="250" value="100"></label></div>
       <div class="s spray"><input id="cap" type="hidden" value="normal"><div class="seg"><button data-c="normal">Normal</button><button data-c="thin">İnce</button><button data-c="fat">Geniş</button><button data-c="splat">Sıçrat</button></div><button id="drip" class="on">Boya akması</button></div>
       <div class="s color"><div id="colors"><button id="mixbtn" aria-label="Renk karıştır"><svg viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></svg></button></div>
         <div id="mix"><div id="sv"><b></b></div><div id="hue"><b></b></div><output id="hex"></output></div></div>
       <div class="s menu"><input id="bg" type="hidden" value="black"><span>Duvar</span>
         <div class="walls"><button data-w="black">Siyah</button><button data-w="brick">Tuğla</button><button data-w="concrete">Beton</button><button data-w="paper">Kağıt</button></div>
-        <button id="side">Paneli diğer tarafa al</button><button id="save">PNG olarak kaydet</button><button id="clear">Çizimi temizle</button></div>
+        <button id="dock"></button><button id="side">Paneli diğer tarafa al</button><button id="save">PNG olarak kaydet</button><button id="clear">Çizimi temizle</button></div>
     </div>
   </div>
 </div>
@@ -251,10 +264,8 @@
       th.onclick = function () { flush(); use(l); l.on = true; arrange(); persist(); };
       ib(row, l.on ? 'eye' : 'off', l.on ? 'Gizle' : 'Göster', function () { flush(); l.on = !l.on; arrange(); persist(); });
     });
-    var foot = el(p, 'footer'), sure = false;
-    ib(foot, 'up', 'Yukarı taşı', function () { move(1); }, i === layers.length - 1);
-    ib(foot, 'down', 'Aşağı taşı', function () { move(-1); }, i === 0);
-    ib(foot, 'del', 'Katmanı sil (iki kez dokun)', function () {
+    var sure = false;
+    ib(head, 'del', 'Katmanı sil (iki kez dokun)', function () {
       if (!sure) { sure = true; this.classList.add('sure'); return; }
       remove();
     }, layers.length < 2);
@@ -271,11 +282,6 @@
     layers.splice(i, 1);
     hist = hist.filter(function (h, k) { if (h.id === id && k < at) at--; return h.id !== id; });
     use(layers[Math.max(0, i - 1)]); arrange(); persist();
-  }
-  function move(n) {
-    flush();
-    var i = layers.indexOf(active);
-    layers.splice(i, 1); layers.splice(i + n, 0, active); arrange(); persist();
   }
 
   // Otomatik güncelleme: yeni sürüm devreye girince çizimi kaydedip bir kez yenile
@@ -500,13 +506,16 @@
   var cfg = { spray: [24, 100], pen: [16, 100], marker: [30, 100], erase: [24, 100] };
   try { Object.assign(cfg, JSON.parse(localStorage.getItem('dd-tools'))); } catch (e) {}
   function preview() {
-    var w = $('size').value * { spray: 1.4, pen: .6, marker: 1, erase: 2.5 }[tool];
-    $('prev').style.strokeWidth = Math.min(28, w);
+    var s = $('size');
+    $('prev').style.strokeWidth = 2 + (s.value - s.min) / (s.max - s.min) * 38;   // sürgünün tamamında büyür
     $('prev').style.strokeDasharray = tool === 'spray' ? '1 5' : 'none';
   }
   function setTool(t) {
     tool = t; fly.dataset.k = t; $('size').value = cfg[t][0]; $('sens').value = cfg[t][1]; preview();
-    tools.forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); if (b.dataset.t === t) $('glide').style.transform = 'translateY(' + b.offsetTop + 'px)'; });
+    tools.forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); if (b.dataset.t === t) {
+      var g = $('glide').style; g.width = b.offsetWidth + 'px'; g.height = b.offsetHeight + 'px';
+      g.transform = 'translate(' + b.offsetLeft + 'px,' + b.offsetTop + 'px)';
+    } });
   }
   function close() { fly.classList.remove('open'); }
   function open(m, btn) {
@@ -515,6 +524,16 @@
   }
   function place(btn) {
     var b = bar.getBoundingClientRect(), h = fly.offsetHeight, s = Math.min(1, (innerHeight - 16) / h);
+    if (bar.classList.contains('top')) {
+      var above = b.top > innerHeight - b.bottom, w = fly.offsetWidth;
+      s = Math.min(1, ((above ? b.top : innerHeight - b.bottom) - 20) / h);
+      fly.style.setProperty('--s', s); move(fly, 0, 0);
+      fly.classList.remove('flip'); fly.classList.toggle('above', above);
+      fly.style.left = Math.max(8 - b.left, Math.min(btn.offsetLeft + btn.offsetWidth / 2 - w / 2, innerWidth - 8 - b.left - w)) + 'px';
+      fly.style.top = above ? -h - 12 + 'px' : 'calc(100% + 12px)';
+      return;
+    }
+    fly.style.left = ''; fly.classList.remove('above');
     fly.style.setProperty('--s', s); move(fly, 0, 0);
     fly.classList.toggle('flip', b.left + b.width / 2 > innerWidth / 2);
     fly.style.top = Math.max(8 - b.top, Math.min(btn.offsetTop + 24 - h * s / 2, innerHeight - 8 - b.top - h * s)) + 'px';
@@ -523,18 +542,29 @@
   // Panele basılı tutunca sürüklenir
   function move(p, x, y) { p.off = [x, y]; p.style.translate = x + 'px ' + y + 'px'; }
   var hold = null, dragged = false;
-  function drop() {
+  function keep() { try { localStorage.setItem('drippy-bar', JSON.stringify([bar.off || [0, 0], bar.classList.contains('right'), bar.classList.contains('top')])); } catch (e) {} }
+  function layout(top, right) {
+    bar.classList.toggle('top', top); bar.classList.toggle('right', !top && right); $('lp').classList.toggle('left', !top && right);
+    $('dock').textContent = top ? 'Paneli yana dikey al' : 'Paneli üste yatay al';
+  }
+  function dock(top, right) { close(); layout(top, right); move(bar, 0, 0); setTool(tool); keep(); }
+  function drop(e) {
     if (!hold) return;
     clearTimeout(hold.timer);
     if (hold.on) {
       hold.p.classList.remove('drag'); dragged = true; setTimeout(function () { dragged = false; }, 80);
-      if (hold.p === bar) { try { localStorage.setItem('drippy-bar', JSON.stringify([bar.off, bar.classList.contains('right')])); } catch (e) {} }
+      if (hold.p === bar) {
+        var top = bar.classList.contains('top'), up = e && e.type === 'pointerup';
+        if (up && !top && e.clientY < 80) dock(true);   // üst kenara bırakınca yatay olur
+        else if (up && top && (e.clientX < 48 || e.clientX > innerWidth - 48)) dock(false, e.clientX > innerWidth / 2);
+        else keep();
+      }
     }
     hold = null;
   }
   [bar, $('lp')].forEach(function (root) {
     root.addEventListener('pointerdown', function (e) {
-      if (!e.isPrimary || e.target.closest('input,#sv,#hue')) return;
+      if (!e.isPrimary || e.target.closest('button,input,#sv,#hue,#mix')) return;   // yalnızca boşluklardan sürüklenir
       drop();
       var p = e.target.closest('#fly') || root, o = p.off || [0, 0];
       var k = hold = { p: p, id: e.pointerId, x: e.clientX, y: e.clientY, o: o };
@@ -543,7 +573,7 @@
         k.on = true; p.classList.add('drag'); p.setPointerCapture(k.id);
         k.min = [o[0] - r.left + 4, o[1] - r.top + 4];
         k.max = [o[0] + innerWidth - r.right - 4, o[1] + innerHeight - r.bottom - 4];
-      }, 300);
+      }, e.target.closest('.grip') ? 0 : 300);
     });
   });
   addEventListener('pointermove', function (e) {
@@ -558,11 +588,12 @@
   try {
     var kept = JSON.parse(localStorage.getItem('drippy-bar'));
     if (kept) {
-      bar.classList.toggle('right', kept[1]); $('lp').classList.toggle('left', kept[1]); move(bar, kept[0][0], kept[0][1]);
+      layout(!!kept[2], kept[1]); move(bar, kept[0][0], kept[0][1]);
       var kr = bar.getBoundingClientRect();
       if (kr.left < 0 || kr.top < 0 || kr.right > innerWidth || kr.bottom > innerHeight) move(bar, 0, 0);
     }
   } catch (e) {}
+  layout(bar.classList.contains('top'), bar.classList.contains('right'));
   setTool(tool);
   tools.forEach(function (b) { b.onclick = function () {
     if (tool === b.dataset.t) return open('tool', b);
@@ -639,8 +670,9 @@
     close(); bar.classList.toggle('right', right); $('lp').classList.toggle('left', right); move(bar, 0, y);
     var dx = a.left - bar.getBoundingClientRect().left;
     bar.animate([{ translate: dx + 'px ' + y + 'px' }, { translate: '0px ' + y + 'px' }], { duration: 480, easing: 'cubic-bezier(.22,1,.36,1)' });
-    try { localStorage.setItem('drippy-bar', JSON.stringify([bar.off, right])); } catch (e) {}
+    keep();
   };
+  $('dock').onclick = function () { dock(!bar.classList.contains('top'), false); };
   var walls = document.querySelectorAll('[data-w]');
   function markWall() { walls.forEach(function (b) { b.classList.toggle('on', b.dataset.w === $('bg').value); }); }
   walls.forEach(function (b) { b.onclick = function () { $('bg').value = b.dataset.w; $('bg').onchange(); markWall(); }; });
