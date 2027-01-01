@@ -15,196 +15,147 @@
 <link rel="icon" type="image/png" href="icons/favicon.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <style>
-  :root { --bg:#000; --ink:#ff5a1f; --ink2:#101010; --card:#141519; --key:#23252b; --line:#2f323a; --text:#f4f4f6; --dim:#9a9ea9; --ease:cubic-bezier(.2,.9,.25,1.12) }
-  * { box-sizing:border-box; margin:0; padding:0 }
+  :root { --bg: #000000; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
   /* Safe area boşluğu YOK: env(safe-area-inset-*) bilerek kullanılmadı */
-  html, body { width:100%; height:var(--full-h,100%); min-height:100%; background:var(--bg); overflow:hidden; -webkit-user-select:none; user-select:none; -webkit-tap-highlight-color:transparent; overscroll-behavior:none; touch-action:manipulation }
-  .stage { position:absolute; top:0; left:0; width:100%; height:var(--full-h,100%); overflow:hidden; background:var(--bg) }
-  #wall,#cv,#ghost,.ly { position:absolute; left:0; top:0 }
-  #wall,#cv { touch-action:none }
-  .ly,#ghost { pointer-events:none }
-
-  #bar,#lp,#fly { z-index:4; background:linear-gradient(180deg,#1b1c21,#111216); border:1px solid var(--line); box-shadow:0 18px 48px #000a,inset 0 1px 0 #ffffff0d; color:var(--text); font:13px system-ui,sans-serif; will-change:transform,translate }
-  button { border:0; border-radius:12px; background:var(--key); color:var(--text); font:inherit; min-height:44px; cursor:pointer; transition:transform .15s,background .2s,color .2s,box-shadow .2s }
-  button:active { transform:scale(.94) }
-  button:focus-visible,input:focus-visible { outline:2px solid #fff; outline-offset:2px }
-  button:disabled { opacity:.3 }
-  svg { fill:none; stroke:currentColor; stroke-width:1.75; stroke-linecap:round; stroke-linejoin:round }
-
-  /* Araç çubuğu */
-  #bar { position:absolute; left:12px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:4px; padding:8px; border-radius:30px; touch-action:none }
-  #bar.right { left:auto; right:12px }
-  .k { width:48px; height:48px; min-height:0; flex:none; display:grid; place-items:center; position:relative; background:none; border-radius:50% }
-  .k svg { width:24px; height:24px }
-  #bar [data-t].on { color:#fff; filter:drop-shadow(0 1px 2px #000c) }
-  #bar .k:not([data-t]).on { background:var(--key) }
-  #glide { position:absolute; left:0; top:0; width:48px; height:48px; border-radius:50%; background:color-mix(in srgb,var(--ink) 38%,#17181c); box-shadow:0 0 0 2px var(--ink),0 0 18px color-mix(in srgb,var(--ink) 55%,transparent); transition:transform .35s var(--ease),box-shadow .2s }
-  hr { border:0; border-top:1px solid var(--line); margin:3px 8px }
-  #more i { width:30px; height:30px; border-radius:50%; background:var(--ink); border:3px solid #fff; box-shadow:9px 9px 0 -5px var(--ink2),9px 9px 0 -3px #fff }
-  .grip { flex:none; align-self:center; width:48px; height:18px; display:grid; place-items:center; cursor:grab }
-  .grip::before { content:''; width:24px; height:4px; border-radius:2px; background:#4d505a }
-  #bar.top { left:50%; right:auto; top:12px; transform:translateX(-50%); flex-direction:row; width:max-content }
-  #bar.top .grip { width:18px; height:48px }
-  #bar.top .grip::before { width:4px; height:24px }
-  #bar.top hr { border-top:0; border-left:1px solid var(--line); margin:8px 3px }
-  @media (max-height:660px) { #bar:not(.top) { gap:2px; padding:6px } #bar:not(.top) .k { width:40px; height:40px } #bar:not(.top) .grip { width:40px; height:14px } }
-  @media (max-height:540px) { #bar:not(.top) { display:grid; grid-template-columns:40px 40px } #bar:not(.top) .grip,#bar:not(.top) hr { grid-column:1/-1; justify-self:stretch; width:auto } }
-  @media (max-width:640px) { #bar.top { display:grid; grid-template-columns:repeat(6,42px); gap:2px; padding:6px } #bar.top .k { width:42px; height:42px } #bar.top .grip { width:42px; height:42px } #bar.top hr { display:none } }
-
-  /* Açılır panel */
-  #fly { position:fixed; left:0; top:0; width:320px; display:flex; flex-direction:column; border-radius:24px; overflow:hidden; opacity:0; visibility:hidden; transform:scale(.96) translateY(6px); transition:opacity .16s,transform .25s var(--ease),visibility .25s }
-  #fly.open { opacity:1; visibility:visible; transform:none }
-  #fly.drag,#bar.drag,#lp.drag { border-color:var(--ink); cursor:grabbing }
-  #fhead { display:flex; align-items:center; gap:12px; padding:14px 12px 10px 18px; touch-action:none; cursor:grab; border-bottom:1px solid var(--line) }
-  #fhead div { margin-right:auto }
-  h2 { font-size:18px; font-weight:850; letter-spacing:-.01em; line-height:1.15 }
-  #fsub { color:var(--dim); font-size:12px }
-  #fclose { width:40px; height:40px; min-height:0; border-radius:50%; display:grid; place-items:center }
-  #fclose svg { width:18px; height:18px }
-  #fbody { overflow-y:auto; overflow-x:hidden; overscroll-behavior:contain; touch-action:pan-y; padding:14px 16px 18px; display:flex; flex-direction:column; gap:16px; scrollbar-width:thin; scrollbar-color:var(--line) transparent; min-height:0 }
-  @media (max-width:600px) {
-    #fly { left:0!important; top:auto!important; bottom:0; width:100%; max-height:66vh!important; border-radius:24px 24px 0 0; border-width:1px 0 0; translate:none!important; transform:translateY(100%) }
-    #fhead { cursor:default }
+  html, body {
+    width: 100%;
+    height: var(--full-h, 100%);
+    min-height: 100%;
+    background: var(--bg);
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    touch-action: manipulation;
   }
-  .s { display:none; flex-direction:column; gap:10px; flex:none }
-  #fly[data-m=tool][data-k=spray] .spray,#fly[data-m=tool][data-k=marker] .marker,#fly[data-m=tool][data-k=stencil] .stencil,#fly[data-m=tool] .tool,#fly[data-m=color] .color,#fly[data-m=fx] .fx,#fly[data-m=menu] .menu { display:flex }
-  h3 { font-size:12px; font-weight:700; color:var(--dim); display:flex; justify-content:space-between; align-items:center }
 
-  #prev { width:100%; height:92px; flex:none; border-radius:16px; background:#0a0a0c; border:1px solid var(--line) }
-  .tiles { display:grid; grid-template-columns:repeat(4,1fr); gap:6px }
-  .tile { display:flex; flex-direction:column; align-items:center; gap:3px; padding:6px 2px 7px; font-size:11.5px; color:var(--dim); border:1.5px solid transparent; background:#1c1e23 }
-  .tile canvas { width:100%; max-width:62px; aspect-ratio:1.35; pointer-events:none }
-  .tile.on { border-color:var(--ink); color:#fff; background:color-mix(in srgb,var(--ink) 16%,#1c1e23) }
-  .chips { display:flex; gap:6px; flex-wrap:wrap }
-  .chips button { flex:1; min-height:38px; padding:0 10px; white-space:nowrap }
-  .chips button.on,.seg button.on { background:#fff; color:#111; font-weight:700 }
-  .seg { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:3px; padding:3px; border-radius:14px; background:#0c0d10 }
-  .seg button { min-height:38px; background:none; display:flex; align-items:center; justify-content:center; gap:6px; border-radius:11px }
-  .seg svg { width:18px; height:18px }
+  .stage {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: var(--full-h, 100%);
+    overflow: hidden;
+    background: var(--bg);
+  }
 
-  .sl { display:grid; gap:0 }
-  .sl span { display:flex; justify-content:space-between; font-weight:600 }
-  .sl output { color:var(--dim); font-variant-numeric:tabular-nums }
-  input[type=range] { -webkit-appearance:none; appearance:none; width:100%; height:32px; background:none; touch-action:none }
-  input[type=range]::-webkit-slider-runnable-track { height:8px; border-radius:4px; background:linear-gradient(90deg,var(--ink) var(--p,50%),#30333b var(--p,50%)) }
-  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:24px; height:24px; margin-top:-8px; border-radius:50%; background:#fff; border:0; box-shadow:0 2px 8px #000c }
-  input[type=range]::-moz-range-track { height:8px; border-radius:4px; background:#30333b }
-  input[type=range]::-moz-range-progress { height:8px; border-radius:4px; background:var(--ink) }
-  input[type=range]::-moz-range-thumb { width:24px; height:24px; border:0; border-radius:50%; background:#fff }
-
-  .pal { display:grid; grid-template-columns:repeat(6,1fr); gap:8px }
-  .c { aspect-ratio:1; min-height:0; width:100%; border-radius:50%; box-shadow:inset 0 -6px 10px #0005,inset 0 4px 6px #fff3,0 0 0 1px #fff2 }
-  .c.on { outline:3px solid #fff; outline-offset:2px }
-  #sv,#hue { position:relative; touch-action:none; border-radius:14px; flex:none }
-  #sv { height:132px }
-  #hue { height:22px; background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red) }
-  #sv b,#hue b { position:absolute; width:24px; height:24px; margin:-12px; border-radius:50%; border:3px solid #fff; box-shadow:0 0 0 1px #0009,0 2px 6px #0008; pointer-events:none }
-  #hue b { top:50% }
-  #hex { color:var(--dim); font-weight:500; font-variant-numeric:tabular-nums }
-
-  .fxgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px }
-  .fxgrid button { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 6px 10px; font-weight:700 }
-  .fxgrid canvas { width:100%; aspect-ratio:2; border-radius:8px; background:#8a8d96; pointer-events:none }
-  .note { color:var(--dim); font-size:12px; line-height:1.45 }
-
-  .walls { display:grid; grid-template-columns:repeat(3,1fr); gap:10px 8px }
-  .walls button { min-height:0; background:none; padding:0; display:grid; gap:5px; color:var(--dim); font-size:12px; justify-items:center }
-  .walls canvas { width:100%; aspect-ratio:1.25; border-radius:14px; box-shadow:0 0 0 1px #ffffff24; pointer-events:none }
-  .walls button.on { color:#fff; font-weight:700 }
-  .walls button.on canvas { box-shadow:0 0 0 2px #111,0 0 0 4px var(--ink) }
-  .row { display:flex; align-items:center; gap:12px; width:100%; min-height:54px; padding:8px 14px; text-align:left; border-radius:16px }
-  .row svg { width:22px; height:22px; flex:none }
-  .row span { display:grid; flex:1; font-weight:700 }
-  .row small { font-weight:400; font-size:12px; color:var(--dim) }
-  .row.main { background:#fff; color:#111 }
-  .row.main small { color:#555 }
-  .row.danger { background:none; border:1px solid #5a2a2f; color:#ff8a8a }
-  .row.danger.sure { background:#e5383b; color:#fff; border-color:#e5383b }
-  .row.danger.sure small { color:#fff }
-
-  /* Katmanlar */
-  #lp { position:absolute; right:12px; top:50%; transform:translateY(-50%); display:flex; flex-direction:column; gap:10px; width:236px; max-height:calc(100vh - 16px); padding:12px; border-radius:24px; animation:in .25s var(--ease); touch-action:none }
-  #lp[hidden] { display:none }
-  #lp.left { left:12px; right:auto }
-  .stage:has(#bar.top) #lp { max-height:calc(100vh - 170px); top:auto; bottom:12px; transform:none }
-  #lp header,.lay { display:flex; align-items:center; gap:8px; justify-content:space-between }
-  #lp header { padding-left:6px; font-size:16px; font-weight:800 }
-  #lp header span { margin-right:auto }
-  .list { display:grid; gap:8px; overflow-y:auto; scrollbar-width:none; min-height:0 }
-  .lay { padding:6px; border-radius:16px; border:1.5px solid transparent; background:var(--key) }
-  .lay.on { border-color:var(--ink) }
-  .lay .th { flex:1; padding:0; display:flex; align-items:center; gap:10px; background:none }
-  .th canvas { width:112px; height:70px; border-radius:10px; background:repeating-conic-gradient(#4a4c54 0 25%,#5b5d66 0 50%) 0 0/12px 12px }
-  .lay.off canvas { opacity:.25 }
-  #lp .i { width:44px; padding:0; display:grid; place-items:center; flex:none }
-  #lp .i svg { width:20px; height:20px }
-  #lp .sure { background:#e5383b }
-  @keyframes in { from { opacity:0; scale:.94 } }
-  @media (prefers-reduced-motion:reduce) { * { transition:none!important; animation:none!important } }
+  #wall,#cv { position:absolute; left:0; top:0; touch-action:none; }
+:root{--ink:#ff5a1f;--card:#1d1e22;--key:#2b2d33;--text:#f3f4f6;--ease:cubic-bezier(.2,.9,.25,1.15)}
+  #bar,#lp{position:absolute;top:50%;z-index:4;background:var(--card);border:1px solid #34363d;box-shadow:0 12px 36px #0008;color:var(--text);font:13px system-ui,sans-serif}
+  #bar{left:12px;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:32px}
+  #bar.right{left:auto;right:12px}
+  button,select{border:0;border-radius:14px;background:var(--key);color:var(--text);font:inherit;min-height:44px;transition:transform .15s,background .2s,color .2s}
+  button:active{transform:scale(.9)}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff}
+  .k{width:48px;height:48px;flex:none;display:grid;place-items:center;position:relative;background:none;border-radius:50%}
+  .k svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #bar [data-t].on{color:#111}
+  #lbtn.on,#menu.on{background:var(--key)}
+  #glide{position:absolute;left:0;top:0;width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--ink);transition:transform .35s var(--ease),box-shadow .2s}
+  hr{border:0;border-top:1px solid #3a3c44;margin:4px 8px}
+  #more i{width:30px;height:30px;border-radius:50%;background:var(--ink);border:3px solid #fff;transition:background .25s}
+  #fly{position:absolute;left:calc(100% + 12px);top:0;width:264px;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid #34363d;border-radius:24px;box-shadow:0 12px 36px #0008;
+    opacity:0;visibility:hidden;transform:translateX(-14px) scale(.94);transform-origin:left top;transition:opacity .18s,transform .3s var(--ease),visibility .3s}
+  #bar #fly.flip{left:auto;right:calc(100% + 12px);transform-origin:right top;transform:translateX(14px) scale(.94)}
+  #bar #fly.open{opacity:1;visibility:visible;transform:scale(var(--s,1))}
+  #bar,#lp,#fly{will-change:transform,translate;touch-action:none}
+  #bar.drag,#lp.drag,#fly.drag{border-color:var(--ink);cursor:grabbing}
+  input[type=range]{touch-action:none}
+  .walls{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .walls button{height:62px;padding:0 0 5px;display:flex;align-items:flex-end;justify-content:center;font-size:12px;text-shadow:0 1px 3px #000;border:2px solid #44464f}
+  .walls [data-w=black]{background:#000}
+  .walls [data-w=brick]{background:repeating-linear-gradient(0deg,#0000 0 13px,#c9b8a8 13px 15px),#9c4a35}
+  .walls [data-w=concrete]{background:#85847f}
+  .walls [data-w=paper]{background:#e9e2d0}
+  #fly .walls button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+  #fly .walls button.on[data-w=black]{background:#000;color:#fff}
+  #fly .walls button.on[data-w=brick]{background:repeating-linear-gradient(0deg,#0000 0 13px,#c9b8a8 13px 15px),#9c4a35;color:#fff}
+  #fly .walls button.on[data-w=concrete]{background:#85847f;color:#fff}
+  #fly .walls button.on[data-w=paper]{background:#e9e2d0;color:#fff}
+  #fly #clear.sure{background:#e5383b}
+  .s{display:none;flex-direction:column;gap:12px;flex:none}
+  #fly[data-m=tool] .tool,#fly[data-m=tool][data-k=spray] .spray,#fly[data-m=tool]:not([data-k=erase]) .color,#fly[data-m=color] .color,#fly[data-m=menu] .menu{display:flex}
+  #prev{height:64px;flex:none;background:#101114;border-radius:16px;fill:none;stroke:var(--ink);stroke-linecap:round}
+  #fly[data-k=erase] #prev{stroke:#8b8e98}
+  label{display:grid;gap:4px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:none}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--key)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:#fff;border:5px solid var(--ink)}
+  .seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+  #fly button.on{background:#fff;color:#111}
+  #colors{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;justify-items:center}
+  .c,#mixbtn{width:42px;height:42px;min-height:0;border-radius:50%;border:3px solid var(--card);display:grid;place-items:center}
+  .c.on{outline:2px solid #fff}
+  svg{fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
+  #mixbtn svg{width:20px;height:20px}
+  #mix{display:none;gap:12px}
+  #fly[data-m=color] #mix,#mix.open{display:grid;animation:in .25s}
+  #sv,#hue{position:relative;touch-action:none;border-radius:14px}
+  #sv{height:120px}
+  #hue{height:20px;background:linear-gradient(90deg,red,#ff0,#0f0,#0ff,#00f,#f0f,red)}
+  #mix b{position:absolute;width:24px;height:24px;margin:-12px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px #0009;pointer-events:none;background:var(--ink)}
+  #hue b{top:50%}
+  #hex{text-align:center;color:#a9acb6}
+  .ly { position:absolute; left:0; top:0; pointer-events:none; }
+  #lp{right:12px;transform:translateY(-50%);display:flex;flex-direction:column;gap:10px;width:236px;max-height:calc(100vh - 16px);padding:12px;border-radius:24px;animation:in .3s var(--ease)}
+  #lp[hidden]{display:none}
+  #lp.left{left:12px;right:auto}
+  #lp header,.lay{display:flex;align-items:center;gap:8px;justify-content:space-between}
+  #lp header span{margin-right:auto}
+  #lp header{padding-left:6px;font-size:15px;font-weight:600}
+  .list{display:grid;gap:8px;overflow-y:auto;scrollbar-width:none;min-height:0}
+  .lay{padding:6px;border-radius:16px;border:2px solid transparent;background:var(--key)}
+  .lay.on{border-color:var(--ink)}
+  .lay .th{flex:1;padding:0;display:flex;align-items:center;gap:10px;background:none}
+  .th canvas{width:112px;height:70px;border-radius:10px;background:repeating-conic-gradient(#63656d 0 25%,#7b7d85 0 50%) 0 0/12px 12px}
+  .lay.off canvas{opacity:.25}
+  #lp .i{width:44px;padding:0;display:grid;place-items:center;flex:none}
+  #lp .i svg{width:20px;height:20px}
+  #lp .sure{background:#e5383b}
+  #lp button:disabled{opacity:.3}
+  .grip{flex:none;align-self:center;width:48px;height:22px;display:grid;place-items:center;cursor:grab}
+  .grip::before{content:'';width:24px;height:4px;border-radius:2px;background:#5a5d68}
+  #bar.top{left:50%;right:auto;top:12px;transform:translateX(-50%);flex-direction:row;width:max-content}
+  #bar.top .grip{width:22px;height:48px}
+  #bar.top .grip::before{width:4px;height:24px}
+  #bar.top hr{border-top:0;border-left:1px solid #3a3c44;margin:8px 4px}
+  #bar.top #fly{transform-origin:center top;transform:translateY(-14px) scale(.94)}
+  #bar.top #fly.above{transform-origin:center bottom}
+  #bar.top #fly.open{transform:scale(var(--s,1))}
+  #bar.top #side{display:none}
+  .stage:has(#bar.top) #lp{max-height:calc(100vh - 170px)}
+  @media (max-width:600px){#bar.top{gap:2px;padding:6px}#bar.top .k{width:34px;height:34px;min-height:0}#bar.top .grip{width:14px;height:34px}#bar.top hr{margin:6px 1px}}
+  @keyframes in{from{opacity:0;scale:.92}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
 <div class="stage" id="stage">
-  <canvas id="wall"></canvas><div id="layers"></div><canvas id="ghost"></canvas><div id="cv"></div>
+  <canvas id="wall"></canvas><div id="layers"></div><div id="cv"></div>
   <div id="lp" hidden></div>
   <div id="bar">
     <span id="glide"></span><span class="grip" title="Paneli taşı"></span>
     <button class="k" data-t="spray" aria-label="Sprey" title="Sprey"><svg viewBox="0 0 24 24"><path d="M3 3h.01" /><path d="M7 5h.01" /><path d="M11 7h.01" /><path d="M3 7h.01" /><path d="M7 9h.01" /><path d="M3 11h.01" /><rect width="4" height="4" x="15" y="5" /><path d="m19 9 2 2v10c0 .6-.4 1-1 1h-6c-.6 0-1-.4-1-1V11l2-2" /><path d="m13 14 8-2" /><path d="m13 19 8-2" /></svg></button>
+    <button class="k" data-t="pen" aria-label="Kalem" title="Kalem"><svg viewBox="0 0 24 24"><path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z" /><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18" /><path d="m2.3 2.3 7.286 7.286" /><circle cx="11" cy="11" r="2" /></svg></button>
     <button class="k" data-t="marker" aria-label="Marker" title="Marker"><svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg></button>
-    <button class="k" data-t="roller" aria-label="Rulo" title="Rulo"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="15" height="6" rx="2"/><path d="M18 6h3v6h-9v3"/><rect x="10" y="15" width="4" height="7" rx="1"/></svg></button>
-    <button class="k" data-t="stencil" aria-label="Şablon" title="Şablon"><svg viewBox="0 0 24 24"><path d="M3 8l4.5 4L12 5l4.5 7L21 8l-2 11H5z"/></svg></button>
     <button class="k" data-t="erase" aria-label="Silgi" title="Silgi"><svg viewBox="0 0 24 24"><path d="M14.3 3.7c1-1 2.5-1 3.4 0l2.6 2.6c1 1 1 2.5 0 3.4L9.7 20.3c-1 1-2.5 1-3.4 0l-2.6-2.6c-1-1-1-2.5 0-3.4Z" /><path d="m8.5 9.5 6 6" /></svg></button>
-    <hr><button class="k" id="more" aria-label="Renk" title="Renk"><i></i></button>
-    <button class="k" id="fxbtn" aria-label="Efektler" title="Efektler"><svg viewBox="0 0 24 24"><path d="M12 3c.6 4.5 2.5 6.4 7 7-4.500.6-6.400 2.500-7 7-.6-4.500-2.500-6.400-7-7 4.500-.6 6.400-2.500 7-7z"/><path d="M19 16v5M16.500 18.500h5"/></svg></button>
+    <hr><button class="k" id="more" aria-label="Renk"><i></i></button>
     <button class="k" id="lbtn" aria-label="Katmanlar" title="Katmanlar"><svg viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" /><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" /></svg></button>
     <button class="k" id="undo" aria-label="Geri al" title="Geri al"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></svg></button>
     <button class="k" id="redo" aria-label="Yinele" title="Yinele"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" /></svg></button>
     <button class="k" id="menu" aria-label="Menü" title="Menü"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg></button>
-    </div>
-
-  <div id="fly" role="dialog" aria-labelledby="ftitle">
-    <div id="fhead"><div><h2 id="ftitle"></h2><p id="fsub"></p></div><button id="fclose" aria-label="Kapat"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>
-    <div id="fbody">
-      <div class="s spray marker"><canvas id="prev"></canvas></div>
-      <div class="s spray"><h3>Kapak</h3><div class="tiles" id="caps"></div>
-        <h3>Hazır stil</h3><div class="chips" id="presets"></div></div>
-      <div class="s marker"><h3>Uç</h3><div class="tiles" id="nibs"></div></div>
-      <div class="s stencil"><h3>Şekil</h3><div class="tiles" id="shapes"></div>
-        <div class="chips"><button id="ring">Konturlu</button><button id="mist">Sprey tozu</button></div>
-        <p class="note">Dokun: bas. Sürükle: boyutu ve açıyı ayarla.</p></div>
-      <div class="s tool">
-<label class="sl " id="l-size"><span>Boyut<output id="o-size"></output></span><input id="size" type="range" min="3" max="160"></label>
-<label class="sl " id="l-flow"><span>Boya yoğunluğu<output id="o-flow"></output></span><input id="flow" type="range" min="10" max="100"></label>
-<label class="sl " id="l-angle"><span>Uç açısı<output id="o-angle"></output></span><input id="angle" type="range" min="0" max="180"></label>
-<label class="sl " id="l-drip"><span>Damlama<output id="o-drip"></output></span><input id="drip" type="range" min="0" max="100"></label>
-<label class="sl " id="l-thick"><span>Boya kıvamı<output id="o-thick"></output></span><input id="thick" type="range" min="0" max="100"></label>
-<label class="sl " id="l-smooth"><span>Akıcı çizgi<output id="o-smooth"></output></span><input id="smooth" type="range" min="0" max="90"></label>
-<label class="sl " id="l-sens"><span>Basınç hassasiyeti<output id="o-sens"></output></span><input id="sens" type="range" min="30" max="250"></label>
-      </div>
-      <div class="s color">
-        <div class="seg" id="which"><button data-i="0">Ana renk</button><button data-i="1">Kontur rengi</button></div>
-        <div id="colors" class="pal"></div>
-        <div id="rwrap" class="s" style="display:flex"><h3>Son kullanılanlar</h3><div id="recent" class="pal"></div></div>
-        <h3>Karıştır <output id="hex"></output></h3>
-        <div id="sv"><b></b></div><div id="hue"><b></b></div></div>
-      <div class="s fx">
-        <p class="note">Efekt, seçili katmandaki her şeye uygulanır. Beğenmezsen geri al.</p>
-        <div class="fxgrid" id="fxs"></div>
-        <h3>Efekt rengi</h3><div class="pal" id="fxcolors"></div>
-<label class="sl " id="l-fxw"><span>Kalınlık / derinlik<output id="o-fxw"></output></span><input id="fxw" type="range" min="2" max="60"></label>
-        <h3>3D yönü</h3><div class="seg" id="fxdir"><button data-a="135">↙</button><button data-a="90">↓</button><button data-a="45">↘</button><button data-a="-45">↗</button></div></div>
-      <div class="s menu"><input id="bg" type="hidden" value="black"><h3>Duvar</h3>
-        <div class="walls" id="walls"></div>
-        <h3>Araç çubuğunun yeri</h3>
-        <div class="seg" id="dockseg">
-          <button data-d="left"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M7 8v8"/></svg>Sol</button>
-          <button data-d="top"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M8 8h8"/></svg>Üst</button>
-          <button data-d="right"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M17 8v8"/></svg>Sağ</button></div>
-        <h3>Dışa aktar</h3>
-        <div class="seg" id="expseg"><button data-x="wall">Duvarla birlikte</button><button data-x="clear">Şeffaf zemin</button></div>
-        <button class="row main" id="save"><svg viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M5 21h14"/></svg><span>PNG olarak kaydet<small>Eserini cihazına indir</small></span></button>
-        <button class="row danger" id="clear"><svg viewBox="0 0 24 24"><path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/></svg><span>Katmanı temizle<small>Seçili katmandaki çizimi siler</small></span></button>
-      </div>
+    <div id="fly">
+      <div class="s tool"><svg id="prev" viewBox="0 0 232 64"><path d="M24 38C62 8 92 56 130 34S188 16 208 30"/></svg>
+        <label>Boyut<input id="size" type="range" min="3" max="160" value="24"></label>
+        <label>Basınç hassasiyeti<input id="sens" type="range" min="30" max="250" value="100"></label></div>
+      <div class="s spray"><input id="cap" type="hidden" value="normal"><div class="seg"><button data-c="normal">Normal</button><button data-c="thin">İnce</button><button data-c="fat">Geniş</button><button data-c="splat">Sıçrat</button></div><button id="drip" class="on">Boya akması</button></div>
+      <div class="s color"><div id="colors"><button id="mixbtn" aria-label="Renk karıştır"><svg viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></svg></button></div>
+        <div id="mix"><div id="sv"><b></b></div><div id="hue"><b></b></div><output id="hex"></output></div></div>
+      <div class="s menu"><input id="bg" type="hidden" value="black"><span>Duvar</span>
+        <div class="walls"><button data-w="black">Siyah</button><button data-w="brick">Tuğla</button><button data-w="concrete">Beton</button><button data-w="paper">Kağıt</button></div>
+        <button id="dock"></button><button id="side">Paneli diğer tarafa al</button><button id="save">PNG olarak kaydet</button><button id="clear">Çizimi temizle</button></div>
     </div>
   </div>
 </div>
@@ -234,272 +185,33 @@
 <script>
 (function () {
   function $(id) { return document.getElementById(id); }
-  function $$(q) { return Array.prototype.slice.call(document.querySelectorAll(q)); }
-  function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
-  function read(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
-  function write(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-
-  var pad = $('cv'), wall = $('wall'), ghost = $('ghost'), stage = $('stage'), bar = $('bar'), fly = $('fly');
-  var cv, ctx, base, bx;
+  var pad = $('cv'), cv, wall = $('wall'), stage = $('stage'), bar = $('bar');
+  var ctx;
   // Sabit kare tuval: ekran döndürülünce çizim bozulmaz
   var D = Math.min(window.devicePixelRatio || 1, 1.5), S = Math.ceil(Math.max(screen.width, screen.height, innerWidth, innerHeight));
-  [pad, wall, ghost].forEach(function (c) { c.width = c.height = Math.round(S * D); c.style.width = c.style.height = S + 'px'; });
-  var gg = ghost.getContext('2d'); gg.scale(D, D);
+  [pad, wall].forEach(function (c) { c.width = c.height = S * D; c.style.width = c.style.height = S + 'px'; });
 
-  /* ---------- Duvarlar ---------- */
-  var WALLS = [['black', 'Siyah', '#000'], ['brick', 'Tuğla', '#4a403c'], ['concrete', 'Beton', '#85858a'], ['paper', 'Kağıt', '#f4f1ea'], ['shutter', 'Kepenk', '#6d737b'], ['train', 'Vagon', '#aeb6bf']];
-  function paintWall(g, type, W, H) {
-    var seed = 7, x, y, i;
+  function drawWall(type) {
+    var g = wall.getContext('2d'), seed = 7;
     function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
-    g.fillStyle = WALLS.filter(function (w) { return w[0] === type; })[0][2];
-    g.fillRect(0, 0, W, H);
-    if (type === 'brick') for (var r = y = 0; y < H; y += 38, r++) for (x = r % 2 ? -48 : 0; x < W; x += 96) {
+    g.setTransform(D, 0, 0, D, 0, 0);
+    g.fillStyle = { black: '#000', brick: '#4a403c', concrete: '#85858a', paper: '#f4f1ea' }[type];
+    g.fillRect(0, 0, S, S);
+    if (type === 'brick') for (var y = 0, r = 0; y < S; y += 38, r++) for (var x = r % 2 ? -48 : 0; x < S; x += 96) {
       g.fillStyle = 'hsl(' + (8 + rnd() * 12) + ',45%,' + (27 + rnd() * 11) + '%)';
       g.fillRect(x + 2, y + 2, 92, 34);
     }
-    if (type === 'shutter') for (y = 0; y < H; y += 26) {
-      var l = g.createLinearGradient(0, y, 0, y + 26);
-      l.addColorStop(0, '#9aa1aa'); l.addColorStop(.35, '#747b84'); l.addColorStop(.9, '#4b5058'); l.addColorStop(1, '#2c3036');
-      g.fillStyle = l; g.fillRect(0, y, W, 26);
-    }
-    if (type === 'train') {   // paslanmaz oluklu gövde ve cam sırası
-      for (y = 0; y < H; y += 14) { g.fillStyle = '#ffffff55'; g.fillRect(0, y, W, 3); g.fillStyle = '#0000002e'; g.fillRect(0, y + 9, W, 3); }
-      var top = Math.min(H * .1, 90), wh = Math.min(H * .14, 130);
-      for (x = 24; x < W; x += 210) {
-        g.fillStyle = '#5d646d'; g.beginPath(); g.roundRect(x - 6, top - 6, 172, wh + 12, 20); g.fill();
-        g.fillStyle = '#18222c'; g.beginPath(); g.roundRect(x, top, 160, wh, 14); g.fill();
-        g.fillStyle = '#ffffff14'; g.beginPath(); g.moveTo(x + 30, top); g.lineTo(x + 70, top); g.lineTo(x + 30, top + wh); g.lineTo(x, top + wh); g.fill();
-      }
-    }
-    if (type !== 'black') for (i = 0; i < W * H / 60; i++) {
+    if (type !== 'black') for (var i = 0; i < S * S / 60; i++) {
       g.fillStyle = rnd() < .5 ? 'rgba(0,0,0,.09)' : 'rgba(255,255,255,.07)';
-      g.fillRect(rnd() * W, rnd() * H, 1 + rnd() * 2, 1 + rnd() * 2);
-    }
-  }
-  function drawWall(type) { var g = wall.getContext('2d'); g.setTransform(D, 0, 0, D, 0, 0); paintWall(g, type, S, S); }
-
-  /* ---------- Araçlar ---------- */
-  // Sprey kapakları: r=yarıçap çarpanı, core=merkez dolgunluğu, edge=kenar sertliği, dots=tane yoğunluğu, over=saçılma
-  var CAPS = {
-    soft:    { n: 'Standart', r: 1,   core: .6,  edge: .4, dots: 5,   over: .06 },
-    skinny:  { n: 'İnce',     r: .4,  core: .9,  edge: .7,  dots: 5,   over: .03 },
-    fat:     { n: 'Fat',      r: 1.9, core: .85, edge: .55,  dots: 5,   over: .07 },
-    ultra:   { n: 'Ultra fat',r: 2.9, core: .6,  edge: .4, dots: 4,   over: .09 },
-    needle:  { n: 'Keskin',   r: .7,  core: 1,   edge: .92, dots: 1.5, over: .01 },
-    flat:    { n: 'Yassı',    r: 1.3, core: .7,  edge: .5,  dots: 4,   over: .03, squash: .28 },
-    splat:   { n: 'Sıçratma', r: 1.6, core: 0,   edge: 0,   dots: .5,  over: 0, splat: true },
-    dust:    { n: 'Toz',      r: 1.8, core: 0,   edge: 0,   dots: 1.6, over: .12 }
-  };
-  var NIBS = { chisel: 'Keski', bullet: 'Yuvarlak', mop: 'Mop', streak: 'Çizgili' };
-  var SHAPES = {
-    crown: ['Taç', 'M-48 24L-44-34L-22-6L0-42L22-6L44-34L48 24ZM-48 31H48V45H-48Z'],
-    arrow: ['Ok', 'M-50-11L6-17L2-40L50 0L2 40L6 17L-50 11L-36 0Z'],
-    star: ['Yıldız', 'M0-50L12-16L48-15L19 6L29 41L0 20L-29 41L-19 6L-48-15L-12-16Z'],
-    spark: ['Parıltı', 'M0-50C4-14 14-4 50 0C14 4 4 14 0 50C-4 14-14 4-50 0C-14-4-4-14 0-50Z'],
-    heart: ['Kalp', 'M0 44C-30 22-50 4-50-18C-50-34-38-44-25-44C-13-44-4-36 0-26C4-36 13-44 25-44C38-44 50-34 50-18C50 4 30 22 0 44Z'],
-    bolt: ['Şimşek', 'M8-50L-30 8H-5L-14 50L32-13H6L26-50Z'],
-    halo: ['Hale', 'M0-22C28-22 50-12 50 0S28 22 0 22S-50 12-50 0S-28-22 0-22ZM0-10C-20-10-36-5-36 0S-20 10 0 10S36 5 36 0S20-10 0-10Z'],
-    cross: ['Çarpı', 'M-44-30L-30-44L0-15L30-44L44-30L15 0L44 30L30 44L0 15L-30 44L-44 30L-15 0Z'],
-    bubble: ['Balon', 'M-46-30Q-46-44-30-44H30Q46-44 46-30V6Q46 20 30 20H0L-28 46L-19 20H-30Q-46 20-46 6Z'],
-    cloud: ['Bulut', 'M-32 30C-54 30-54-2-32-4C-38-30-6-42 4-22C16-46 50-32 40-8C58-4 54 30 32 30Z'],
-    splash: ['Leke', 'M-6-48L3-24L24-38L19-16L48-14L25-1L42 22L17 16L18 46L1 24L-18 42L-17 18L-46 22L-26 3L-48-16L-20-17L-28-40L-9-25Z'],
-    swoosh: ['Alt çizgi', 'M-50 14C-18-8 20-14 50-18C24-6 4 0-12 7C8 4 28 4 42 7C8 10-22 14-50 24Z']
-  };
-  var DEF = {
-    spray:   { v: 'soft',   size: 24, flow: 80,  angle: 45, drip: 35, thick: 50, smooth: 15, sens: 100 },
-    marker:  { v: 'chisel', size: 30, flow: 100, angle: 45, drip: 0,  thick: 50, smooth: 30, sens: 100 },
-    roller:  { size: 70, flow: 85, smooth: 40, sens: 100 },
-    stencil: { v: 'crown',  size: 70, flow: 100, ring: true, mist: true },
-    erase:   { size: 24, smooth: 0, sens: 100 }
-  };
-  var cfg = JSON.parse(JSON.stringify(DEF)), saved = read('dd-tools2'), old = read('dd-tools');
-  Object.keys(cfg).forEach(function (k) {
-    if (saved) Object.assign(cfg[k], saved[k]);
-    else if (old && old[k]) { cfg[k].size = old[k][0]; cfg[k].sens = old[k][1]; }
-  });
-  function keepTools() { write('dd-tools2', cfg); }
-
-  var tool = 'spray', colors = read('dd-colors') || ['#ff5a1f', '#101010'], recent = read('dd-recent') || [];
-  var cur = null, pid = null, drips = [], dirty = false;
-
-  /* ---------- Fırça motoru (ekran ve önizleme aynı kodu kullanır) ---------- */
-  function force(s, p) { return Math.pow(p, 1 / s.sens); }
-  function makeStroke(g, name, set, color, mark) {
-    var s = { g: g, tool: name, v: set.v, color: color, size: set.size, sens: (set.sens || 100) / 100, flow: (set.flow === undefined ? 100 : set.flow) / 100,
-      drip: (set.drip || 0) / 100, thick: (set.thick === undefined ? 50 : set.thick) / 100, angle: (set.angle === undefined ? 45 : set.angle) * Math.PI / 180,
-      smooth: (set.smooth || 0) / 100, run: 0, wet: {}, mark: mark || function () {} };
-    if (name === 'spray') stamps(s);
-    else if (name === 'roller') lanes(s);
-    else nib(s);
-    return s;
-  }
-  // Sprey: noktalar çizgi başında bir kez hazırlanır, sonra damga olarak basılır
-  function stamps(s) {
-    var c = CAPS[s.v] || CAPS.soft, R = s.size * c.r, z = R * 2.6 + 6, q = Math.min(D, 420 / z);
-    s.R = R;
-    s.stamps = [0, 1, 2, 3, 4, 5].map(function () {
-      var el = document.createElement('canvas'); el.width = el.height = Math.max(8, Math.ceil(z * q));
-      var g = el.getContext('2d'); g.scale(el.width / z, el.width / z); g.translate(z / 2, z / 2);
-      if (c.squash) { g.rotate(-s.angle); g.scale(c.squash, 1); }
-      g.fillStyle = s.color;
-      if (c.core) {
-        var m = document.createElement('canvas'); m.width = m.height = el.width;
-        var mg = m.getContext('2d'), h = el.width / 2, rr = R * el.width / z;
-        var gr = mg.createRadialGradient(h, h, 0, h, h, rr);
-        gr.addColorStop(0, '#000'); gr.addColorStop(c.edge, '#000'); gr.addColorStop(1, '#0000');
-        mg.fillStyle = gr; mg.fillRect(0, 0, m.width, m.width);
-        mg.globalCompositeOperation = 'source-in'; mg.fillStyle = s.color; mg.fillRect(0, 0, m.width, m.width);
-        g.globalAlpha = c.core * .6; g.drawImage(m, -z / 2, -z / 2, z, z); g.globalAlpha = 1;
-      }
-      var n = c.splat ? 11 : Math.min(1400, Math.ceil(R * c.dots));
-      for (var i = 0; i < n; i++) {
-        var a = Math.random() * 6.283, out = Math.random() < c.over;
-        var d = out ? R * (1 + Math.random() * .28) : R * Math.pow(Math.random(), c.splat ? 1 : .6);
-        g.beginPath(); g.arc(Math.cos(a) * d, Math.sin(a) * d, c.splat ? .8 + Math.random() * R * .1 : .4 + Math.random() * (out ? 1.4 : .9), 0, 7); g.fill();
-      }
-      return el;
-    });
-  }
-  function spray(s, x, y, p, alpha) {
-    var f = force(s, p), img = s.stamps[Math.random() * 6 | 0];
-    var z = (s.R * 2.6 + 6) * (.5 + f * .7);
-    s.g.globalAlpha = Math.min(1, alpha * (.35 + .65 * f) * (.15 + 1.05 * s.flow));
-    s.g.drawImage(img, x - z / 2, y - z / 2, z, z);
-    s.g.globalAlpha = 1;
-    s.mark(x, y, z / 2 + 2);
-  }
-  // Marker ve silgi ucu
-  function nib(s) {
-    var er = s.tool === 'erase', v = er ? 'round' : s.v;
-    var full = er ? s.size * 2.5 : v === 'mop' ? s.size * 1.2 : v === 'bullet' ? s.size * .6 : s.size;
-    var z = Math.ceil(full + 6), c = document.createElement('canvas');
-    c.width = c.height = Math.ceil(z * D);
-    var g = c.getContext('2d'); g.scale(c.width / z, c.width / z); g.translate(z / 2, z / 2);
-    g.fillStyle = s.color;
-    if (v === 'chisel') { g.rotate(-s.angle); g.beginPath(); g.roundRect(-full / 2, -Math.max(1.5, full * .1), full, Math.max(3, full * .2), 2); g.fill(); }
-    else if (v === 'streak') {
-      g.rotate(-s.angle);
-      for (var x = -full / 2; x < full / 2; ) { var w = 1 + Math.random() * full * .1; g.globalAlpha = .45 + Math.random() * .55; g.beginPath(); g.ellipse(x + w / 2, (Math.random() - .5) * 2, w / 2, w / 2 + 1, 0, 0, 7); g.fill(); x += w + Math.random() * full * .07; }
-    } else { g.beginPath(); g.arc(0, 0, full / 2, 0, 7); g.fill(); }
-    s.nib = c; s.z = z; s.full = full; s.R = full / 2;
-  }
-  // Rulo: yöne dik şeritler, kuru boya boşlukları
-  function lanes(s) {
-    s.lanes = [];
-    var n = clamp(Math.round(s.size / 4), 6, 34);
-    for (var i = 0; i < n; i++) s.lanes.push({ o: (i + .5) / n - .5, q: Math.random(), on: true });
-    s.R = s.size / 2; s.dir = null;
-  }
-  function roll(s, a, b, len) {
-    if (len < .5) return;
-    var g = s.g, ux = (b[0] - a[0]) / len, uy = (b[1] - a[1]) / len;
-    if (!s.dir) s.dir = [ux, uy];
-    var k = Math.min(1, len / 30), px = s.dir[0], py = s.dir[1];
-    var nx = px + (ux - px) * k, ny = py + (uy - py) * k, m = Math.hypot(nx, ny);
-    if (m < .01) { nx = ux; ny = uy; m = 1; }
-    s.dir = [nx / m, ny / m];
-    var w = s.size * (.75 + .35 * force(s, (a[2] + b[2]) / 2)), dry = (1 - s.flow) * .5 + .03;
-    var n0 = [-py * w, px * w], n1 = [-s.dir[1] * w, s.dir[0] * w];
-    g.strokeStyle = s.color; g.lineCap = 'round'; g.lineWidth = w / s.lanes.length * 1.25;
-    g.beginPath();
-    s.lanes.forEach(function (l) {
-      if (Math.random() < .07) l.on = Math.random() > dry * (.4 + l.q * 1.6);
-      if (!l.on) return;
-      g.moveTo(a[0] + n0[0] * l.o, a[1] + n0[1] * l.o); g.lineTo(b[0] + n1[0] * l.o, b[1] + n1[1] * l.o);
-    });
-    g.stroke();
-    s.mark(a[0], a[1], w); s.mark(b[0], b[1], w);
-  }
-  function segment(s, a, b) {
-    var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
-    var p = (a[2] + b[2]) / 2, f = force(s, p);
-    s.g.globalCompositeOperation = s.tool === 'erase' ? 'destination-out' : 'source-over';
-    if (s.tool === 'spray') {
-      var gap = Math.max(s.v === 'needle' ? 1 : 3, s.R * (s.v === 'needle' || s.v === 'skinny' ? .14 : .22));
-      if (s.v === 'splat') gap = s.R * .35;
-      s.run += len;
-      while (s.run >= gap) {
-        s.run -= gap;
-        var t = len ? Math.max(0, 1 - s.run / len) : 1, x = a[0] + dx * t, y = a[1] + dy * t;
-        spray(s, x, y, p, .7);
-        wet(s, x, y, f);
-      }
-    } else if (s.tool === 'roller') roll(s, a, b, len);
-    else {
-      var w = s.size * (.35 + .65 * f), full = s.tool === 'erase' ? w * 2.5 : s.v === 'mop' ? w * 1.2 : s.v === 'bullet' ? w * .6 : w;
-      var z = s.z * full / s.full;
-      var n = Math.max(1, Math.ceil(len / (s.v === 'chisel' || s.v === 'streak' ? Math.max(.6, full * .025) : Math.max(1, full * .1))));
-      s.g.globalAlpha = s.tool === 'erase' || s.v === 'streak' ? 1 : s.flow < 1 ? s.flow * .35 : 1;
-      for (var j = 1; j <= n; j++) s.g.drawImage(s.nib, a[0] + dx * j / n - z / 2, a[1] + dy * j / n - z / 2, z, z);
-      s.g.globalAlpha = 1;
-      s.mark(a[0], a[1], full + 4); s.mark(b[0], b[1], full + 4);
-      if (s.tool === 'marker') wet(s, b[0], b[1], f * Math.min(1, .25 + len / 40));
+      g.fillRect(rnd() * S, rnd() * S, 1 + rnd() * 2, 1 + rnd() * 2);
     }
   }
 
-  // Akma: boya bir noktada biriktikçe damla oluşur
-  function wet(s, x, y, f) {
-    if (!s.drip || s !== cur) return;
-    var cell = Math.max(8, s.R * .7), key = Math.round(x / cell) + ',' + Math.round(y / cell);
-    var c = s.wet[key] || (s.wet[key] = { v: 0, k: .6 + Math.random() * .9 });
-    var need = c.k * 26 * (.16 + 2.2 * Math.pow(1 - s.drip, 2)) * (s.tool === 'marker' ? .3 : 1);
-    c.v += f;
-    if (c.v < need || drips.length >= 40) return;
-    c.v = -20; c.k = .8 + Math.random();
-    var r = clamp(s.size * .15, 2, 9) * (.7 + Math.random() * .6);
-    var mass = (50 + Math.random() * 190) * (.5 + f) * (1.6 - 1.2 * s.thick);
-    drips.push({ x: x + (Math.random() - .5) * s.R * .8, y: y + s.R * .2, r: r, m: mass, m0: mass, q: 2 - 1.7 * s.thick,
-      v: 0, hang: 8 + Math.random() * 30, ph: Math.random() * 6, color: s.color });
-  }
-  function blob(d, r) {
-    ctx.fillStyle = d.color; ctx.beginPath(); ctx.arc(d.x, d.y, r, 0, 7); ctx.fill(); mark(d.x, d.y, r + 2);
-  }
-  function fall(d, k) {
-    if (d.hang > 0) {   // önce yerinde şişer
-      d.hang -= k; blob(d, d.r * (1.5 - Math.min(1, d.hang / 30) * .6)); return true;
-    }
-    var left = d.m / d.m0;
-    d.v = Math.min(d.v + .025 * k * d.q, (.25 + left * 1.3) * d.q);   // yavaş başlar, hızlanır, boya azaldıkça yavaşlar
-    var move = d.v * k, n = Math.max(1, Math.ceil(move));
-    for (var i = 0; i < n; i++) {
-      d.y += move / n; d.m -= move / n;
-      d.x += (Math.sin(d.y * .04 + d.ph) * .05 + (Math.random() - .5) * .08) * move / n;
-      blob(d, d.r * (.35 + .65 * Math.pow(Math.max(0, d.m / d.m0), 1.5) + .35 * Math.max(0, 1 - (d.m0 - d.m) / 25)));   // incelen iz
-    }
-    if (d.m > 0) return true;
-    d.y += d.r * .3; blob(d, d.r * 1.15);   // uçta birikinti
-    return false;
-  }
-
-  /* ---------- Şablonlar ---------- */
-  var paths = {};
-  function shape(k) { return paths[k] || (paths[k] = new Path2D(SHAPES[k][1])); }
-  function stampShape(g, v, x, y, size, rot, color, color2, o) {
-    var p = shape(v), k = size / 100;
-    g.save(); g.translate(x, y); g.rotate(rot); g.scale(k, k);
-    g.globalCompositeOperation = 'source-over'; g.lineJoin = 'round';
-    if (o.mist) {   // kenar boyunca sprey tozu
-      g.fillStyle = color; g.globalAlpha = .45;
-      g.lineWidth = o.ring ? 26 : 12;
-      for (var i = 0, n = 0; i < 2600 && n < 520; i++) {
-        var px = Math.random() * 124 - 62, py = Math.random() * 124 - 62, t = g.getTransform();
-        if (!g.isPointInStroke(p, t.a * px + t.c * py + t.e, t.b * px + t.d * py + t.f)) continue;
-        n++; g.beginPath(); g.arc(px, py, (.4 + Math.random() * .9) / Math.max(.4, k), 0, 7); g.fill();
-      }
-      g.globalAlpha = 1;
-    }
-    if (o.ring) { g.strokeStyle = color2; g.lineWidth = 11; g.stroke(p); }
-    g.globalAlpha = o.flow / 100; g.fillStyle = color; g.fill(p, 'evenodd');
-    g.restore();
-  }
-  function placement(s, end) {
-    var dx = end[0] - s.anchor[0], dy = end[1] - s.anchor[1], d = Math.hypot(dx, dy);
-    return d > 16 ? { size: d * 2, rot: Math.atan2(dy, dx) } : { size: s.size * 2, rot: 0 };
-  }
-
-  /* ---------- Katmanlar, kayıt, geçmiş ---------- */
+  var tool = 'spray', color = '#ff5a1f', cur = null, pid = null, drips = [], dirty = false, drip = true;
   var hist = [], at = 0, box = null, saveTimer;
-  var layers = [], active, ready = false;
+  var base, bx, layers = [], active, ready = false;
+
+  // Kayıt: IndexedDB
   var db = new Promise(function (ok) {
     var q = indexedDB.open('dd', 1);
     q.onupgradeneeded = function () { q.result.createObjectStore('s'); };
@@ -644,97 +356,125 @@
     if (n > 0 && at < hist.length) { put(hist[at], hist[at].a); at++; persist(); }
   }
 
-  /* ---------- Katman efektleri ---------- */
-  var fxColor = colors[1], fxAngle = 45;
-  function silhouette(src, color, hard) {
-    var c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
-    var g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(src, 0, 0);
-    if (hard) {   // sprey tozunu ele, net kenar çıkar
-      var im = g.getImageData(0, 0, c.width, c.height), d = im.data;
-      for (var i = 3; i < d.length; i += 4) d[i] = clamp((d[i] - 60) * 4, 0, 255);
-      g.putImageData(im, 0, 0);
-    }
-    g.globalCompositeOperation = 'source-in'; g.fillStyle = color; g.fillRect(0, 0, c.width, c.height);
-    return c;
-  }
-  function bounds(src) {
-    var w = src.width, h = src.height, d = src.getContext('2d').getImageData(0, 0, w, h).data;
-    var x0 = w, y0 = h, x1 = -1, y1 = -1;
-    for (var y = 0; y < h; y++) for (var x = 0; x < w; x++) if (d[(y * w + x) * 4 + 3] > 24) {
-      if (x < x0) x0 = x; if (x > x1) x1 = x; if (y < y0) y0 = y; y1 = y;
-    }
-    return x1 < 0 ? null : [x0, y0, x1 + 1, y1 + 1];
-  }
-  // g üzerindeki şeklin arkasına (veya üstüne) efekt uygular; ölçüler cihaz pikseli
-  function effect(g, src, kind, w, color, angle) {
-    var i, a;
-    g.save(); g.setTransform(1, 0, 0, 1, 0, 0);
-    if (kind === 'outline') {
-      var sil = silhouette(src, color, true); g.globalCompositeOperation = 'destination-over';
-      var n = clamp(Math.ceil(w * 2.5), 16, 72);
-      for (var r = w; r > 0; r -= Math.max(4, w / 3)) for (i = 0; i < n; i++) { a = i / n * 6.2832; g.drawImage(sil, Math.cos(a) * r, Math.sin(a) * r); }
-    } else if (kind === 'block') {
-      var s2 = silhouette(src, color, true); g.globalCompositeOperation = 'destination-over';
-      a = angle * Math.PI / 180;
-      for (i = 1; i <= w; i++) g.drawImage(s2, Math.cos(a) * i, Math.sin(a) * i);
-    } else if (kind === 'glow') {
-      var s3 = silhouette(src, color, false); g.globalCompositeOperation = 'destination-over';
-      g.shadowColor = color; g.shadowBlur = w * 1.6; g.shadowOffsetX = src.width * 2;
-      for (i = 0; i < 3; i++) g.drawImage(s3, -src.width * 2, 0);
-    } else {   // shine: üst kenarlara beyaz parlama çizgisi
-      var s4 = silhouette(src, '#fff', true), c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
-      var cg = c.getContext('2d'), t = Math.max(2, w / 4);
-      cg.drawImage(s4, 0, 0); cg.globalCompositeOperation = 'destination-in'; cg.drawImage(s4, t * 1.6, t * 1.6);   // içeri çekilmiş maske
-      cg.globalCompositeOperation = 'destination-out'; cg.drawImage(s4, t * 2.6, t * 2.6);
-      g.globalCompositeOperation = 'source-atop'; g.drawImage(c, 0, 0);
-    }
-    g.restore();
-  }
-  function applyFx(kind) {
-    if (cur || !ready) return;
-    flush();
-    var b = bounds(cv);
-    if (!b) return say('Bu katman boş. Önce bir şeyler çiz.');
-    var w = Math.round(cfgFx.w * D), pad2 = w * 3 + 4;
-    if (!active.on) { active.on = true; arrange(); }
-    effect(ctx, base, kind, w, fxColor, fxAngle);
-    box = [(b[0] - pad2) / D, (b[1] - pad2) / D, (b[2] + pad2) / D, (b[3] + pad2) / D];
-    commit();
-  }
-  var cfgFx = { w: 12 }, sayTimer;
-  function say(text) { $('fsub').textContent = text; clearTimeout(sayTimer); sayTimer = setTimeout(title, 2500); }
+  function dot(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
+  function force(p) { return Math.pow(p, 1 / cur.sens); }
 
-  /* ---------- Kalem girişi ---------- */
+  // Sprey: noktalar çizgi başında bir kez hazırlanır, sonra damga olarak basılır
+  function stamps() {
+    var splat = cur.cap === 'splat';
+    var R = cur.size * { normal: 1, thin: .45, fat: 2, splat: 1.5 }[cur.cap];
+    cur.R = R;
+    cur.stamps = [0, 1, 2, 3, 4, 5].map(function () {
+      var c = document.createElement('canvas'), z = Math.ceil(R * 2 + 6);
+      c.width = c.height = Math.ceil(z * D);
+      var g = c.getContext('2d'); g.scale(D, D); g.fillStyle = cur.color;
+      var n = splat ? 10 : Math.ceil(R * 5);
+      for (var i = 0; i < n; i++) {
+        var a = Math.random() * 6.283, d = R * Math.pow(Math.random(), splat ? 1 : .7);
+        g.beginPath(); g.arc(z / 2 + Math.cos(a) * d, z / 2 + Math.sin(a) * d, splat ? .8 + Math.random() * R * .1 : .5 + Math.random() * .9, 0, 7); g.fill();
+      }
+      return c;
+    });
+  }
+  function spray(x, y, p, alpha) {
+    var f = force(p), img = cur.stamps[Math.random() * 6 | 0];
+    var z = img.width / D * (.5 + f * .7);
+    ctx.globalAlpha = alpha * (.35 + .65 * f);
+    ctx.drawImage(img, x - z / 2, y - z / 2, z, z);
+    ctx.globalAlpha = 1;
+    mark(x, y, z / 2 + 2);
+    if (drip) wet(x, y, f);
+  }
+
+  function line(a, b) {
+    var dx = b[0] - a[0], dy = b[1] - a[1], len = Math.hypot(dx, dy);
+    var p = (a[2] + b[2]) / 2, w = cur.size * (.15 + .85 * force(p));
+    ctx.globalCompositeOperation = cur.tool === 'erase' ? 'destination-out' : 'source-over';
+    ctx.fillStyle = ctx.strokeStyle = cur.color;
+    if (cur.tool !== 'spray') { mark(a[0], a[1], w * 1.5 + 4); mark(b[0], b[1], w * 1.5 + 4); }
+    if (cur.tool === 'spray') {
+      var gap = Math.max(3, cur.R * .22);
+      cur.run += len;
+      while (cur.run >= gap) {
+        cur.run -= gap;
+        var t = len ? Math.max(0, 1 - cur.run / len) : 1;
+        spray(a[0] + dx * t, a[1] + dy * t, p, .7);
+      }
+    } else {
+      if (!cur.nib) nib();
+      var full = cur.tool === 'erase' ? w * 2.5 : cur.tool === 'marker' ? w : w * .6;
+      var z = cur.nibSize * full / cur.nibFull;
+      var n = Math.max(1, Math.ceil(len / (cur.tool === 'marker' ? Math.max(.7, 1.5 * w / cur.size) : Math.max(1, full * .12))));
+      for (var j = 1; j <= n; j++) ctx.drawImage(cur.nib, a[0] + dx * j / n - z / 2, a[1] + dy * j / n - z / 2, z, z);
+    }
+  }
+  function nib() {
+    var full = cur.tool === 'erase' ? cur.size * 2.5 : cur.tool === 'marker' ? cur.size : cur.size * .6;
+    var z = Math.ceil(full + 6), c = document.createElement('canvas');
+    c.width = c.height = Math.ceil(z * D);
+    var g = c.getContext('2d'); g.scale(c.width / z, c.width / z); g.fillStyle = g.strokeStyle = cur.color;
+    g.beginPath();
+    if (cur.tool === 'marker') {   // kesik uç
+      var o = full * .45; g.lineWidth = 3; g.lineCap = 'round';
+      g.moveTo(z / 2 - o, z / 2 + o); g.lineTo(z / 2 + o, z / 2 - o); g.stroke();
+    } else { g.arc(z / 2, z / 2, full / 2, 0, 7); g.fill(); }
+    cur.nib = c; cur.nibSize = z; cur.nibFull = full;
+  }
+
+  // Akma: boya bir noktada biriktikçe damla oluşur
+  function wet(x, y, f) {
+    var cell = Math.max(8, cur.R * .7), key = Math.round(x / cell) + ',' + Math.round(y / cell);
+    var c = cur.wet[key] || (cur.wet[key] = { v: 0, max: 18 + Math.random() * 22 });
+    c.v += f;
+    if (c.v < c.max || drips.length >= 30) return;
+    c.v = -20; c.max = 24 + Math.random() * 30;
+    var r = Math.max(2, Math.min(9, cur.size * .15)) * (.7 + Math.random() * .6);
+    var mass = (50 + Math.random() * 190) * (.5 + f);
+    drips.push({ x: x + (Math.random() - .5) * cur.R * .8, y: y + cur.R * .2, r: r, m: mass, m0: mass,
+      v: 0, hang: 8 + Math.random() * 30, ph: Math.random() * 6, img: bead(cur.color) });
+  }
+  var beads = {};
+  function bead(color) {
+    if (beads[color]) return beads[color];
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var g = c.getContext('2d'); g.fillStyle = color; g.beginPath(); g.arc(32, 32, 31, 0, 7); g.fill();
+    return (beads[color] = c);
+  }
+  function blob(d, r) { ctx.drawImage(d.img, d.x - r, d.y - r, r * 2, r * 2); mark(d.x, d.y, r + 2); }
+
+  function flow(d, k) {
+    if (d.hang > 0) {   // önce yerinde şişer
+      d.hang -= k; blob(d, d.r * (1.5 - Math.min(1, d.hang / 30) * .6)); return true;
+    }
+    var left = d.m / d.m0;
+    d.v = Math.min(d.v + .025 * k, .25 + left * 1.3);   // yavaş başlar, hızlanır, boya azaldıkça yavaşlar
+    var move = d.v * k, n = Math.max(1, Math.ceil(move));
+    for (var i = 0; i < n; i++) {
+      d.y += move / n; d.m -= move / n;
+      d.x += (Math.sin(d.y * .04 + d.ph) * .05 + (Math.random() - .5) * .08) * move / n;
+      blob(d, d.r * (.35 + .65 * Math.pow(Math.max(0, d.m / d.m0), 1.5) + .35 * Math.max(0, 1 - (d.m0 - d.m) / 25)));   // incelen iz
+    }
+    if (d.m > 0) return true;
+    d.y += d.r * .3; blob(d, d.r * 1.15);   // uçta birikinti
+    return false;
+  }
+
   var last = 0;
   function tick(t) {
     var k = last && t ? Math.min(3, (t - last) / 11.1) : 1; last = t;
-    if (ctx) {
-      ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
-      if (cur && cur.tool === 'spray' && cur.v !== 'splat') { spray(cur, cur.last[0], cur.last[1], cur.last[2], .3); wet(cur, cur.last[0], cur.last[1], force(cur, cur.last[2])); }
-      if (cur && cur.v === 'mop') wet(cur, cur.last[0], cur.last[1], force(cur, cur.last[2]) * .5);
-      drips = drips.filter(function (d) { return fall(d, k); });
-      if (dirty && !cur && !drips.length) commit();
-    }
+    ctx.globalCompositeOperation = 'source-over'; ctx.globalAlpha = 1;
+    if (cur && cur.tool === 'spray') spray(cur.last[0], cur.last[1], cur.last[2], .3);
+    drips = drips.filter(function (d) { return flow(d, k); });
+    if (dirty && !cur && !drips.length) commit();
     requestAnimationFrame(tick);
   }
-  function end(cancel) {
-    if (cur) {
-      if (cur.tool === 'stencil') {
-        gg.clearRect(0, 0, S, S);
-        if (cancel !== true) {
-          var q = placement(cur, cur.raw);
-          stampShape(ctx, cur.v, cur.anchor[0], cur.anchor[1], q.size, q.rot, cur.color, colors[1], cfg.stencil);
-          mark(cur.anchor[0], cur.anchor[1], q.size * .95);
-        }
-      } else if (cur.smooth && Math.hypot(cur.raw[0] - cur.last[0], cur.raw[1] - cur.last[1]) > 1) segment(cur, cur.last, cur.raw);   // yumuşatma farkını kapat
-    }
-    cur = null; pid = null; bar.style.pointerEvents = $('lp').style.pointerEvents = '';
-  }
+
+  function end() { cur = null; pid = null; bar.style.pointerEvents = $('lp').style.pointerEvents = ''; }
   // Samsung Internet yan tuşu, hareket olayında button=0 olarak bildiriyor (normalde -1)
   function sideDown(e) { return (e.buttons & 34) !== 0 || e.button === 5 || (e.type === 'pointermove' && e.button === 0); }
   // Kalem tuşu: çizerken basınca silgiye geçer, kalem kalkana kadar silgi kalır
   function handle(e) {
-    if (!ready || e.pointerType !== 'pen' || (pid !== null && e.pointerId !== pid)) return;
+    if (e.pointerType !== 'pen' || (pid !== null && e.pointerId !== pid)) return;
     e.preventDefault();
     var side = sideDown(e);
     var list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
@@ -743,167 +483,71 @@
     list.forEach(function (ev) {
       if (ev.pressure <= 0) { if (cur) end(); return; }
       var p = [ev.clientX - r.left, ev.clientY - r.top, ev.pressure];
-      if (cur && side && !cur.side) end(true);   // çizerken tuşa basıldı: silgiye geç
+      if (cur && side && !cur.side) end();   // çizerken tuşa basıldı: silgiye geç
       if (!cur) {
-        var name = side ? 'erase' : tool;
+        var erase = side;
         pid = e.pointerId; dirty = true; clearTimeout(saveTimer);
-        if (!active.on) { active.on = true; arrange(); }
+        cur = { side: side, tool: erase ? 'erase' : tool, color: color, size: erase ? cfg.erase[0] : +$('size').value, sens: (erase ? cfg.erase[1] : $('sens').value) / 100, cap: $('cap').value, last: p, anchor: p, dwell: 0, run: 0, wet: {} };
+        if (cur.tool === 'spray') { stamps(); spray(p[0], p[1], p[2], .7); }
         bar.style.pointerEvents = $('lp').style.pointerEvents = 'none';
-        if (name === 'stencil') cur = { tool: name, v: cfg.stencil.v, color: colors[0], size: cfg.stencil.size, anchor: p, last: p };
-        else {
-          cur = makeStroke(ctx, name, cfg[name], colors[0], mark);
-          cur.last = p;
-          if (name !== 'erase') used(colors[0]);
-          if (name === 'spray') spray(cur, p[0], p[1], p[2], .7);
-        }
-        cur.side = side; cur.raw = p;
-        if (name !== 'stencil') segment(cur, p, p);
+        if (!active.on) { active.on = true; arrange(); }
       }
-      cur.raw = p;
-      if (cur.tool === 'stencil') {
-        var q = placement(cur, p);
-        gg.clearRect(0, 0, S, S); gg.globalAlpha = .7;
-        stampShape(gg, cur.v, cur.anchor[0], cur.anchor[1], q.size, q.rot, cur.color, colors[1], { flow: 70, ring: cfg.stencil.ring });
-        return;
-      }
-      var k = 1 - cur.smooth * .92, n = [cur.last[0] + (p[0] - cur.last[0]) * k, cur.last[1] + (p[1] - cur.last[1]) * k, p[2]];
-      segment(cur, cur.last, n); cur.last = n;
+      line(cur.last, p); cur.last = p;
     });
   }
   pad.addEventListener('pointerdown', function (e) { if (e.pointerType === 'pen') pad.setPointerCapture(e.pointerId); handle(e); });
   pad.addEventListener('pointermove', handle);
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) {
-    pad.addEventListener(n, function (e) { if (e.pointerId === pid) end(n === 'pointercancel'); });
+    pad.addEventListener(n, function (e) { if (e.pointerId === pid) end(); });
   });
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
-  /* ---------- Arayüz ---------- */
-  var tools = $$('[data-t]'), openBtn = null;
-  var NAMES = { spray: 'Sprey', marker: 'Marker', roller: 'Rulo', stencil: 'Şablon', erase: 'Silgi' };
-  function title() {
-    var m = fly.dataset.m;
-    var t = m === 'color' ? ['Renkler', 'Boya rafı ve karıştırıcı'] : m === 'fx' ? ['Efektler', 'Kontur, 3D, neon, parlama'] : m === 'menu' ? ['Atölye', 'Duvar, yerleşim, dışa aktarma'] :
-      [NAMES[tool], tool === 'spray' ? CAPS[cfg.spray.v].n + ' kapak' : tool === 'marker' ? NIBS[cfg.marker.v] + ' uç' : tool === 'stencil' ? SHAPES[cfg.stencil.v][0] : tool === 'roller' ? 'Geniş alan dolgusu' : 'Katmandaki boyayı siler'];
-    $('ftitle').textContent = t[0]; $('fsub').textContent = t[1];
-  }
-  var SLIDERS = ['size', 'flow', 'angle', 'drip', 'thick', 'smooth', 'sens'];
-  function show(id, v) {
-    var i = $(id); i.style.setProperty('--p', (v - i.min) / (i.max - i.min) * 100 + '%');
-    $('o-' + id).textContent = id === 'angle' ? v + '°' : id === 'thick' ? (v < 34 ? 'Sulu' : v > 66 ? 'Koyu' : 'Orta') : id === 'size' || id === 'fxw' ? v + ' px' : '%' + v;
-  }
-  function sliders() {
-    var c = cfg[tool];
-    SLIDERS.forEach(function (id) {
-      var has = c[id] !== undefined;
-      if (id === 'angle') has = (tool === 'spray' && c.v === 'flat') || (tool === 'marker' && (c.v === 'chisel' || c.v === 'streak'));
-      if (id === 'thick') has = has && c.drip > 0;
-      $('l-' + id).style.display = has ? '' : 'none';
-      if (has) { $(id).value = c[id]; show(id, c[id]); }
-    });
-  }
-  // Önizleme: gerçek fırça motoruyla örnek çizgi
-  function sample(canvas, name, set, color, w, h, fit) {
-    var q = Math.min(2, window.devicePixelRatio || 1);
-    canvas.width = Math.round(w * q); canvas.height = Math.round(h * q);
-    var g = canvas.getContext('2d'); g.scale(q, q);
-    var c = Object.assign({}, set); if (fit) c.size = fit;
-    var s = makeStroke(g, name, c, color), a, b;
-    for (var i = 0; i <= 24; i++) {
-      var t = i / 24;
-      b = [w * (.14 + .72 * t), h * (.52 - .17 * Math.sin(t * 6.28)), .35 + .6 * Math.sin(t * 3.14)];
-      if (a) segment(s, a, b);
-      a = b;
-    }
-  }
-  var prevFrame = 0;
+  var tools = document.querySelectorAll('[data-t]'), fly = $('fly');
+  var cfg = { spray: [24, 100], pen: [16, 100], marker: [30, 100], erase: [24, 100] };
+  try { Object.assign(cfg, JSON.parse(localStorage.getItem('dd-tools'))); } catch (e) {}
   function preview() {
-    if (prevFrame || !fly.classList.contains('open') || (tool !== 'spray' && tool !== 'marker')) return;
-    prevFrame = requestAnimationFrame(function () {
-      prevFrame = 0;
-      var p = $('prev'), c = cfg[tool], r = tool === 'spray' ? CAPS[c.v].r : 1;
-      sample(p, tool, c, lum(colors[0]) < .08 ? '#777' : colors[0], p.clientWidth || 288, 92, Math.min(c.size, (tool === 'spray' ? 22 : 34) / r));
-    });
+    var s = $('size');
+    $('prev').style.strokeWidth = 2 + (s.value - s.min) / (s.max - s.min) * 38;   // sürgünün tamamında büyür
+    $('prev').style.strokeDasharray = tool === 'spray' ? '1 5' : 'none';
   }
-  function tiles(parent, keys, label, draw, pick) {
-    keys.forEach(function (k) {
-      var b = $(parent).appendChild(document.createElement('button'));
-      b.className = 'tile'; b.dataset.v = k; draw(b.appendChild(document.createElement('canvas')), k);
-      b.appendChild(document.createElement('span')).textContent = label(k);
-      b.onclick = function () { pick(k); };
-    });
-  }
-  function pickVariant(t, k) { cfg[t].v = k; keepTools(); sync(); }
-  function thumbs() {
-    ['caps', 'nibs', 'shapes'].forEach(function (id) { $(id).textContent = ''; });
-    var ink = lum(colors[0]) < .08 ? '#999' : colors[0];
-    tiles('caps', Object.keys(CAPS), function (k) { return CAPS[k].n; }, function (c, k) {
-      sample(c, 'spray', { v: k, size: 9 / CAPS[k].r * Math.pow(CAPS[k].r, .5), flow: 85, angle: 45, sens: 100 }, ink, 62, 46);
-    }, function (k) { pickVariant('spray', k); });
-    tiles('nibs', Object.keys(NIBS), function (k) { return NIBS[k]; }, function (c, k) {
-      sample(c, 'marker', { v: k, size: 13, flow: 100, angle: 45, sens: 100 }, ink, 62, 46);
-    }, function (k) { pickVariant('marker', k); });
-    tiles('shapes', Object.keys(SHAPES), function (k) { return SHAPES[k][0]; }, function (c, k) {
-      c.width = 124; c.height = 92;
-      stampShape(c.getContext('2d'), k, 62, 46, 70, 0, ink, colors[1], { flow: 100 });
-    }, function (k) { pickVariant('stencil', k); });
-  }
-  function sync() {
-    var c = cfg[tool];
-    $$('.tile').forEach(function (b) {
-      var t = b.parentNode.id === 'caps' ? 'spray' : b.parentNode.id === 'nibs' ? 'marker' : 'stencil';
-      b.classList.toggle('on', cfg[t].v === b.dataset.v);
-    });
-    $('ring').classList.toggle('on', cfg.stencil.ring); $('mist').classList.toggle('on', cfg.stencil.mist);
-    if (c) sliders();
-    title(); preview();
-  }
-  function glide() {
-    tools.forEach(function (b) {
-      b.classList.toggle('on', b.dataset.t === tool);
-      if (b.dataset.t !== tool) return;
+  function setTool(t) {
+    tool = t; fly.dataset.k = t; $('size').value = cfg[t][0]; $('sens').value = cfg[t][1]; preview();
+    tools.forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); if (b.dataset.t === t) {
       var g = $('glide').style; g.width = b.offsetWidth + 'px'; g.height = b.offsetHeight + 'px';
       g.transform = 'translate(' + b.offsetLeft + 'px,' + b.offsetTop + 'px)';
-    });
+    } });
   }
-  function setTool(t) { tool = t; fly.dataset.k = t; glide(); sync(); }
-
-  function close() { fly.classList.remove('open'); openBtn = null; $$('#more,#menu,#fxbtn').forEach(function (b) { b.classList.remove('on'); }); }
+  function close() { fly.classList.remove('open'); }
   function open(m, btn) {
     if (fly.classList.contains('open') && fly.dataset.m === m) return close();
-    close(); fly.dataset.m = m; openBtn = btn; btn.classList.add('on');
-    $('lp').hidden = true; $('lbtn').classList.remove('on');
-    if (m === 'color') { knobs(); swatches(); }
-    if (m === 'fx') { fxIcons(); show('fxw', cfgFx.w); }
-    if (m === 'tool') thumbs();
-    fly.classList.add('open'); $('fbody').scrollTop = 0; sync(); place();
+    fly.dataset.m = m; $('mix').classList.remove('open'); fly.classList.add('open'); $('lp').hidden = true; $('lbtn').classList.remove('on'); knobs(); place(btn);
   }
-  function place() {
-    if (!openBtn) return;
-    move(fly, 0, 0);
-    var b = bar.getBoundingClientRect(), k = openBtn.getBoundingClientRect(), W = 320;
+  function place(btn) {
+    var b = bar.getBoundingClientRect(), h = fly.offsetHeight, s = Math.min(1, (innerHeight - 16) / h);
     if (bar.classList.contains('top')) {
-      fly.style.maxHeight = Math.max(200, innerHeight - b.bottom - 20) + 'px';
-      fly.style.left = clamp(k.left + k.width / 2 - W / 2, 8, innerWidth - W - 8) + 'px';
-      fly.style.top = b.bottom + 10 + 'px';
+      var above = b.top > innerHeight - b.bottom, w = fly.offsetWidth;
+      s = Math.min(1, ((above ? b.top : innerHeight - b.bottom) - 20) / h);
+      fly.style.setProperty('--s', s); move(fly, 0, 0);
+      fly.classList.remove('flip'); fly.classList.toggle('above', above);
+      fly.style.left = Math.max(8 - b.left, Math.min(btn.offsetLeft + btn.offsetWidth / 2 - w / 2, innerWidth - 8 - b.left - w)) + 'px';
+      fly.style.top = above ? -h - 12 + 'px' : 'calc(100% + 12px)';
       return;
     }
-    fly.style.maxHeight = innerHeight - 16 + 'px';
-    var h = fly.offsetHeight;
-    fly.style.left = clamp(b.left + b.width / 2 > innerWidth / 2 ? b.left - W - 12 : b.right + 12, 8, innerWidth - W - 8) + 'px';
-    fly.style.top = clamp(k.top + k.height / 2 - h / 2, 8, Math.max(8, innerHeight - h - 8)) + 'px';
+    fly.style.left = ''; fly.classList.remove('above');
+    fly.style.setProperty('--s', s); move(fly, 0, 0);
+    fly.classList.toggle('flip', b.left + b.width / 2 > innerWidth / 2);
+    fly.style.top = Math.max(8 - b.top, Math.min(btn.offsetTop + 24 - h * s / 2, innerHeight - 8 - b.top - h * s)) + 'px';
   }
-  $('fclose').onclick = close;
 
   // Panele basılı tutunca sürüklenir
   function move(p, x, y) { p.off = [x, y]; p.style.translate = x + 'px ' + y + 'px'; }
   var hold = null, dragged = false;
-  function keep() { write('drippy-bar', [bar.off || [0, 0], bar.classList.contains('right'), bar.classList.contains('top')]); }
+  function keep() { try { localStorage.setItem('drippy-bar', JSON.stringify([bar.off || [0, 0], bar.classList.contains('right'), bar.classList.contains('top')])); } catch (e) {} }
   function layout(top, right) {
     bar.classList.toggle('top', top); bar.classList.toggle('right', !top && right); $('lp').classList.toggle('left', !top && right);
-    var d = top ? 'top' : right ? 'right' : 'left';
-    $$('#dockseg button').forEach(function (b) { b.classList.toggle('on', b.dataset.d === d); });
+    $('dock').textContent = top ? 'Paneli yana dikey al' : 'Paneli üste yatay al';
   }
-  function dock(top, right) { close(); layout(top, right); move(bar, 0, 0); glide(); keep(); }
+  function dock(top, right) { close(); layout(top, right); move(bar, 0, 0); setTool(tool); keep(); }
   function drop(e) {
     if (!hold) return;
     clearTimeout(hold.timer);
@@ -918,67 +562,58 @@
     }
     hold = null;
   }
-  [bar, $('lp'), $('fhead')].forEach(function (root) {
+  [bar, $('lp')].forEach(function (root) {
     root.addEventListener('pointerdown', function (e) {
-      if (!e.isPrimary || e.target.closest('button,input')) return;   // yalnızca boşluklardan sürüklenir
+      if (!e.isPrimary || e.target.closest('button,input,#sv,#hue,#mix')) return;   // yalnızca boşluklardan sürüklenir
       drop();
-      var p = root.id === 'fhead' ? fly : root, o = p.off || [0, 0];
-      if (p === fly && innerWidth <= 600) return;
+      var p = e.target.closest('#fly') || root, o = p.off || [0, 0];
       var k = hold = { p: p, id: e.pointerId, x: e.clientX, y: e.clientY, o: o };
       k.timer = setTimeout(function () {
         var r = p.getBoundingClientRect();
         k.on = true; p.classList.add('drag'); p.setPointerCapture(k.id);
         k.min = [o[0] - r.left + 4, o[1] - r.top + 4];
         k.max = [o[0] + innerWidth - r.right - 4, o[1] + innerHeight - r.bottom - 4];
-      }, e.target.closest('.grip,#fhead') ? 0 : 300);
+      }, e.target.closest('.grip') ? 0 : 300);
     });
   });
   addEventListener('pointermove', function (e) {
     if (!hold || e.pointerId !== hold.id) return;
     var dx = e.clientX - hold.x, dy = e.clientY - hold.y;
     if (!hold.on) { if (Math.hypot(dx, dy) > 9) drop(); return; }
-    move(hold.p, clamp(hold.o[0] + dx, hold.min[0], hold.max[0]), clamp(hold.o[1] + dy, hold.min[1], hold.max[1]));
+    move(hold.p, Math.max(hold.min[0], Math.min(hold.max[0], hold.o[0] + dx)), Math.max(hold.min[1], Math.min(hold.max[1], hold.o[1] + dy)));
   });
   addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
   document.addEventListener('touchmove', function (e) { if (hold && hold.on) e.preventDefault(); }, { passive: false });
   document.addEventListener('click', function (e) { if (dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
-
+  try {
+    var kept = JSON.parse(localStorage.getItem('drippy-bar'));
+    if (kept) {
+      layout(!!kept[2], kept[1]); move(bar, kept[0][0], kept[0][1]);
+      var kr = bar.getBoundingClientRect();
+      if (kr.left < 0 || kr.top < 0 || kr.right > innerWidth || kr.bottom > innerHeight) move(bar, 0, 0);
+    }
+  } catch (e) {}
+  layout(bar.classList.contains('top'), bar.classList.contains('right'));
+  setTool(tool);
   tools.forEach(function (b) { b.onclick = function () {
     if (tool === b.dataset.t) return open('tool', b);
-    var was = fly.classList.contains('open') && fly.dataset.m === 'tool';
     close(); setTool(b.dataset.t);
-    if (was) open('tool', b);
   }; });
   $('more').onclick = function () { open('color', this); };
   $('menu').onclick = function () { open('menu', this); };
-  $('fxbtn').onclick = function () { open('fx', this); };
   pad.addEventListener('pointerdown', function () { close(); $('lp').hidden = true; $('lbtn').classList.remove('on'); });
+  $('size').oninput = $('sens').oninput = function () {
+    cfg[tool] = [+$('size').value, +$('sens').value]; preview();
+  };
+  $('size').onchange = $('sens').onchange = function () {
+    try { localStorage.setItem('dd-tools', JSON.stringify(cfg)); } catch (e) {}
+  };
+  var caps = document.querySelectorAll('[data-c]');
+  function setCap(v) { $('cap').value = v; caps.forEach(function (b) { b.classList.toggle('on', b.dataset.c === v); }); }
+  caps.forEach(function (b) { b.onclick = function () { setCap(b.dataset.c); }; });
+  setCap('normal');
 
-  SLIDERS.forEach(function (id) {
-    $(id).oninput = function () {
-      cfg[tool][id] = +this.value; show(id, +this.value);
-      if (id === 'drip') sliders();
-      preview();
-    };
-    $(id).onchange = keepTools;
-  });
-  ['ring', 'mist'].forEach(function (k) { $(k).onclick = function () { cfg.stencil[k] = !cfg.stencil[k]; keepTools(); sync(); }; });
-  [['Tag', { v: 'skinny', size: 22, flow: 90, drip: 45, thick: 30, smooth: 25 }],
-   ['Dolgu', { v: 'fat', size: 34, flow: 100, drip: 0, smooth: 10 }],
-   ['Kontur', { v: 'needle', size: 16, flow: 100, drip: 0, smooth: 45 }],
-   ['Damlalı', { v: 'soft', size: 28, flow: 100, drip: 90, thick: 15, smooth: 15 }]].forEach(function (p) {
-    var b = $('presets').appendChild(document.createElement('button'));
-    b.textContent = p[0]; b.onclick = function () { Object.assign(cfg.spray, p[1]); keepTools(); sync(); };
-  });
-
-  /* Renkler */
-  var PAINTS = ['#ffffff', '#c9ccd3', '#7b808b', '#101010', '#5b3a29', '#c98a5b',
-    '#fff3a0', '#ffd60a', '#ff9f0a', '#ff5a1f', '#ff2d20', '#9e1030',
-    '#ffc2de', '#ff2d92', '#d400a8', '#9b30ff', '#5b21b6', '#1e1b6e',
-    '#a5e8ff', '#19c3ff', '#0a84ff', '#0047bb', '#00d1b2', '#00695c',
-    '#d4ff3f', '#6ee72f', '#34c759', '#14803c', '#8a8f3c', '#f2d9b8'];
-  var slot = 0, hsv = [18, .88, 1];
-  function lum(c) { var n = parseInt(c.slice(1), 16); return ((n >> 16) * .3 + (n >> 8 & 255) * .59 + (n & 255) * .11) / 255; }
+  var hsv = [18, .88, 1];
   function rgbHex(h, s, v) {
     return '#' + [5, 3, 1].map(function (n) {
       var k = (n + h / 60) % 6;
@@ -995,48 +630,16 @@
     var sv = $('sv');
     sv.style.background = 'linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,hsl(' + hsv[0] + ',100%,50%))';
     sv.firstChild.style.left = hsv[1] * 100 + '%'; sv.firstChild.style.top = (1 - hsv[2]) * 100 + '%';
-    sv.firstChild.style.background = colors[slot];
-    $('hue').firstChild.style.left = hsv[0] / 3.6 + '%'; $('hue').firstChild.style.background = 'hsl(' + hsv[0] + ',100%,50%)';
-    $('hex').textContent = colors[slot].toUpperCase();
+    $('hue').firstChild.style.left = hsv[0] / 3.6 + '%'; $('hex').textContent = color.toUpperCase();
   }
-  function chip(parent, c, on, fn) {
-    var b = $(parent).appendChild(document.createElement('button'));
-    b.className = 'c' + (on ? ' on' : ''); b.style.background = c; b.dataset.c = c; b.setAttribute('aria-label', 'Renk ' + c); b.onclick = fn;
-  }
-  function swatches() {
-    ['colors', 'recent'].forEach(function (id) {
-      $(id).textContent = '';
-      (id === 'colors' ? PAINTS : recent).forEach(function (c) { chip(id, c, c === colors[slot], function () { setColor(c); swatches(); }); });
-    });
-    $('rwrap').style.display = recent.length ? 'flex' : 'none';
-    $$('#which button').forEach(function (b) { b.classList.toggle('on', +b.dataset.i === slot); });
-  }
-  function paintUi() {
-    var ui = lum(colors[0]) < .2 ? '#8a8f9c' : colors[0];
-    [bar, $('lp'), fly].forEach(function (n) { n.style.setProperty('--ink', ui); });
-    $('more').firstChild.style.background = colors[0];
-    bar.style.setProperty('--ink2', colors[1]);
-  }
-  function setColor(c, mixed) {
-    colors[slot] = c; write('dd-colors', colors); paintUi();
-    if (slot === 1) fxColor = c;
-    else if (tool === 'erase') setTool('spray');
-    if (!mixed) { fromHex(c); knobs(); }
-    preview();
-  }
-  function used(c) {
-    if (recent[0] === c) return;
-    recent = [c].concat(recent.filter(function (x) { return x !== c; })).slice(0, 6); write('dd-recent', recent);
-  }
-  $$('#which button').forEach(function (b) { b.onclick = function () { slot = +b.dataset.i; fromHex(colors[slot]); knobs(); swatches(); }; });
   function drag(node, fn) {
     var next = null;
     function go(e) {
       var first = !next; next = [e.clientX, e.clientY];
       if (first) requestAnimationFrame(function () {
         var r = node.getBoundingClientRect();
-        fn(clamp((next[0] - r.left) / r.width, 0, 1), clamp((next[1] - r.top) / r.height, 0, 1));
-        next = null; setColor(rgbHex(hsv[0], hsv[1], hsv[2]), true); knobs();
+        fn(Math.max(0, Math.min(1, (next[0] - r.left) / r.width)), Math.max(0, Math.min(1, (next[1] - r.top) / r.height)));
+        next = null; setColor(rgbHex(hsv[0], hsv[1], hsv[2]), null, true); knobs();
       });
     }
     node.onpointerdown = function (e) { node.setPointerCapture(e.pointerId); go(e); };
@@ -1044,83 +647,49 @@
   }
   drag($('sv'), function (x, y) { hsv[1] = x; hsv[2] = 1 - y; });
   drag($('hue'), function (x) { hsv[0] = Math.min(359.9, x * 360); });
-
-  /* Efekt paneli */
-  var FX = [['outline', 'Kontur'], ['block', '3D blok'], ['glow', 'Neon'], ['shine', 'Parlama']];
-  function fxIcons() {
-    $('fxs').textContent = '';
-    FX.forEach(function (f) {
-      var b = $('fxs').appendChild(document.createElement('button')), c = b.appendChild(document.createElement('canvas'));
-      c.width = 240; c.height = 120;
-      var g = c.getContext('2d', { willReadFrequently: true });
-      g.font = '900 78px "Arial Black",system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
-      g.fillStyle = lum(colors[0]) < .08 ? '#999' : colors[0]; g.fillText('ABC', 118, 62);
-      var copy = document.createElement('canvas'); copy.width = 240; copy.height = 120; copy.getContext('2d').drawImage(c, 0, 0);
-      effect(g, copy, f[0], f[0] === 'shine' ? 16 : f[0] === 'glow' ? 10 : 7, fxColor, fxAngle);
-      b.appendChild(document.createElement('span')).textContent = f[1];
-      b.onclick = function () { applyFx(f[0]); };
-    });
-    $('fxcolors').textContent = '';
-    ['#101010', '#ffffff', '#ff2d20', '#ffd60a', '#6ee72f', '#19c3ff', '#0047bb', '#9b30ff', '#ff2d92', '#ff9f0a', '#7b808b', colors[0]].forEach(function (c) {
-      chip('fxcolors', c, c === fxColor, function () { fxColor = c; fxIcons(); });
-    });
-    $$('#fxdir button').forEach(function (b) { b.classList.toggle('on', +b.dataset.a === fxAngle); });
+  $('mixbtn').onclick = function () { $('mix').classList.toggle('open'); knobs(); place(tools[0]); };
+  function setColor(c, el, mixed) {
+    color = c; bar.style.setProperty('--ink', c); $('lp').style.setProperty('--ink', c); if (tool === 'erase') setTool('spray');
+    document.querySelectorAll('.c').forEach(function (x) { x.classList.toggle('on', x === el); });
+    if (!mixed) { fromHex(c); knobs(); }
   }
-  $('fxw').oninput = function () { cfgFx.w = +this.value; show('fxw', cfgFx.w); };
-  $('fxw').value = cfgFx.w;
-  $$('#fxdir button').forEach(function (b) { b.onclick = function () { fxAngle = +b.dataset.a; fxIcons(); }; });
-
+  ['#ff5a1f', '#ffffff', '#111111', '#ffd60a', '#34c759', '#0a84ff', '#ff2d92'].forEach(function (c, i) {
+    var b = document.createElement('button');
+    b.className = 'c' + (i ? '' : ' on'); b.style.background = c; b.setAttribute('aria-label', 'Renk ' + c);
+    b.onclick = function () { setColor(c, b); };
+    $('colors').insertBefore(b, $('mixbtn'));
+  });
+  $('drip').onclick = function () { drip = !drip; this.classList.toggle('on', drip); };
   $('undo').onclick = function () { step(-1); };
   $('redo').onclick = function () { step(1); };
-
-  /* Atölye menüsü */
-  var sureTimer;
-  $('clear').onclick = function () {
-    var c = this, t = c.querySelector('span'); if (cur || !ready) return;
-    function reset() { c.classList.remove('sure'); t.firstChild.textContent = 'Katmanı temizle'; }
-    if (!c.classList.contains('sure')) { c.classList.add('sure'); t.firstChild.textContent = 'Emin misin? Tekrar dokun'; sureTimer = setTimeout(reset, 2500); return; }
-    clearTimeout(sureTimer); reset(); drips = []; if (dirty) commit(); ctx.clearRect(0, 0, S, S); mark(0, 0, 0); mark(S, S, 0); commit();
+  $('clear').onclick = function () { var c = this; if (cur) return;
+    if (!c.classList.contains('sure')) { c.classList.add('sure'); c.textContent = 'Emin misin?'; setTimeout(function () { c.classList.remove('sure'); c.textContent = 'Çizimi temizle'; }, 2500); return; }
+    c.classList.remove('sure'); c.textContent = 'Çizimi temizle'; drips = []; if (dirty) commit(); ctx.clearRect(0, 0, S, S); mark(0, 0, 0); mark(S, S, 0); commit(); };
+  $('side').onclick = function () {
+    var a = bar.getBoundingClientRect(), right = a.left + a.width / 2 < innerWidth / 2, y = bar.off ? bar.off[1] : 0;
+    close(); bar.classList.toggle('right', right); $('lp').classList.toggle('left', right); move(bar, 0, y);
+    var dx = a.left - bar.getBoundingClientRect().left;
+    bar.animate([{ translate: dx + 'px ' + y + 'px' }, { translate: '0px ' + y + 'px' }], { duration: 480, easing: 'cubic-bezier(.22,1,.36,1)' });
+    keep();
   };
-  WALLS.forEach(function (w) {
-    var b = $('walls').appendChild(document.createElement('button')), c = b.appendChild(document.createElement('canvas'));
-    b.dataset.w = w[0]; c.width = 180; c.height = 144;
-    var g = c.getContext('2d'); g.scale(.75, .75); paintWall(g, w[0], 240, 192);
-    b.appendChild(document.createElement('span')).textContent = w[1];
-    b.onclick = function () { $('bg').value = w[0]; $('bg').onchange(); };
-  });
-  function markWall() { $$('[data-w]').forEach(function (b) { b.classList.toggle('on', b.dataset.w === $('bg').value); }); }
+  $('dock').onclick = function () { dock(!bar.classList.contains('top'), false); };
+  var walls = document.querySelectorAll('[data-w]');
+  function markWall() { walls.forEach(function (b) { b.classList.toggle('on', b.dataset.w === $('bg').value); }); }
+  walls.forEach(function (b) { b.onclick = function () { $('bg').value = b.dataset.w; $('bg').onchange(); markWall(); }; });
   try { $('bg').value = localStorage.getItem('dd-bg') || 'black'; } catch (e) {}
-  if (!WALLS.some(function (w) { return w[0] === $('bg').value; })) $('bg').value = 'black';
-  $('bg').onchange = function () { drawWall($('bg').value); markWall(); try { localStorage.setItem('dd-bg', $('bg').value); } catch (e) {} };
-  $$('#dockseg button').forEach(function (b) { b.onclick = function () {
-    var btn = $('menu'); dock(b.dataset.d === 'top', b.dataset.d === 'right'); open('menu', btn);
-  }; });
-  var withWall = true;
-  function markExport() { $$('#expseg button').forEach(function (b) { b.classList.toggle('on', (b.dataset.x === 'wall') === withWall); }); }
-  $$('#expseg button').forEach(function (b) { b.onclick = function () { withWall = b.dataset.x === 'wall'; markExport(); }; });
-  markExport();
+  $('bg').onchange = function () { drawWall($('bg').value); try { localStorage.setItem('dd-bg', $('bg').value); } catch (e) {} };
   $('save').onclick = function () {
-    if (!ready) return;
     var o = document.createElement('canvas');
     o.width = Math.min(cv.width, stage.clientWidth * D); o.height = Math.min(cv.height, stage.clientHeight * D);
-    var g = o.getContext('2d'); if (withWall) g.drawImage(wall, 0, 0); layers.forEach(function (l) { if (l.on) g.drawImage(l.c, 0, 0); });
+    var g = o.getContext('2d'); g.drawImage(wall, 0, 0); layers.forEach(function (l) { if (l.on) g.drawImage(l.c, 0, 0); });
     o.toBlob(function (b) {
       var a = document.createElement('a');
       a.href = URL.createObjectURL(b); a.download = 'drippy-' + Date.now() + '.png'; a.click();
       setTimeout(function () { URL.revokeObjectURL(a.href); }, 5000);
     });
   };
-  $('lbtn').onclick = function () { if (!ready) return; close(); $('lp').hidden = !$('lp').hidden; this.classList.toggle('on', !$('lp').hidden); if (!$('lp').hidden) panel(); };
 
-  var kept = read('drippy-bar');
-  if (kept) {
-    layout(!!kept[2], kept[1]); move(bar, kept[0][0], kept[0][1]);
-    var kr = bar.getBoundingClientRect();
-    if (kr.left < 0 || kr.top < 0 || kr.right > innerWidth || kr.bottom > innerHeight) move(bar, 0, 0);
-  }
-  layout(bar.classList.contains('top'), bar.classList.contains('right'));
-  fromHex(colors[0]); paintUi(); thumbs(); setTool(tool);
-  addEventListener('resize', function () { glide(); place(); });
+  $('lbtn').onclick = function () { if (!ready) return; $('lp').hidden = !$('lp').hidden; this.classList.toggle('on', !$('lp').hidden); close(); if (!$('lp').hidden) panel(); };
   drawWall($('bg').value); markWall();
   // Önce kayıtlı katmanları yükle
   pad.width = Math.round(S * D);   // tanı raporu için
