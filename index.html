@@ -386,14 +386,16 @@
 
   function end() { cur = null; pid = null; bar.style.pointerEvents = $('lp').style.pointerEvents = ''; }
   var sideAt = -1e9;
+  // Samsung Internet yan tuşu, hareket olayında button=0 olarak bildiriyor (normalde -1)
+  function sideDown(e) { return (e.buttons & 34) !== 0 || e.button === 5 || (e.type === 'pointermove' && e.button === 0); }
   function noteSide(e) {
-    if (e.pointerType === 'pen' && ((e.buttons & 34) || e.button === 2 || e.button === 5)) sideAt = performance.now();
+    if (e.pointerType === 'pen' && (sideDown(e) || (e.pressure === 0 && e.buttons === 1 && e.type !== 'pointerdown'))) sideAt = performance.now();
   }
   ['pointerover', 'pointerdown', 'pointermove', 'contextmenu'].forEach(function (n) { pad.addEventListener(n, noteSide, true); });
   function handle(e) {
     if (e.pointerType !== 'pen' || (pid !== null && e.pointerId !== pid)) return;
     e.preventDefault();
-    var side = (e.buttons & 34) !== 0 || e.button === 5;
+    var side = sideDown(e);
     var list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
     if (!list.length) list = [e];
     var r = pad.getBoundingClientRect();
