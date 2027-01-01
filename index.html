@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>DD</title>
+<!-- viewport-fit=cover: içerik çentik/ada ve ev çubuğu altına kadar uzanır -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#000000">
+<meta name="color-scheme" content="dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="DD">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<style>
+  :root { --bg: #000000; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  /* Safe area boşluğu YOK: env(safe-area-inset-*) bilerek kullanılmadı */
+  html, body {
+    width: 100%;
+    height: var(--full-h, 100%);
+    min-height: 100%;
+    background: var(--bg);
+    overflow: hidden;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+    overscroll-behavior: none;
+    touch-action: manipulation;
+  }
+
+  .stage {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%;
+    height: var(--full-h, 100%);
+    overflow: hidden;
+    background: var(--bg);
+  }
+
+  #cv { position:absolute; inset:0; width:100%; height:100%; touch-action:none; }
+  #bar { position:absolute; left:10px; top:50%; transform:translateY(-50%); max-height:88%; overflow-y:auto;
+    display:flex; flex-direction:column; align-items:center; gap:8px; padding:10px 8px;
+    background:#1c1c1f; border-radius:18px; color:#fff; font:13px system-ui,sans-serif; }
+  #bar.right { left:auto; right:10px; }
+  #bar button { width:60px; min-height:40px; flex:none; border:0; border-radius:10px; background:#2e2e33; color:#fff; font:inherit; }
+  #bar button.on { background:#fff; color:#000; }
+  #bar .c { width:32px; min-height:32px; height:32px; border-radius:50%; border:3px solid #1c1c1f; }
+  #bar .c.on { border-color:#888; outline:2px solid #fff; }
+  #bar input { writing-mode:vertical-lr; direction:rtl; height:90px; flex:none; touch-action:none; }
+  #info { position:absolute; top:28px; left:50%; transform:translateX(-50%); color:#999; font:13px system-ui,sans-serif; pointer-events:none; white-space:nowrap; }
+</style>
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="cv"></canvas>
+  <div id="info">Kalemle çizmeye başla</div>
+  <div id="bar">
+    <button id="pen" class="on">Kalem</button>
+    <button id="eraser">Silgi</button>
+    <button id="undo">Geri al</button>
+    <button id="clear">Temizle</button>
+    <div id="colors" style="display:contents"></div>
+    <span>Kalınlık</span><input id="size" type="range" min="2" max="60" value="10">
+    <span>Basınç</span><input id="sens" type="range" min="30" max="250" value="100" title="Yukarı: hafif basış daha kalın">
+    <button id="side">Taraf</button>
+  </div>
+</div>
+
+<script>
+(function () {
+  // Tam ekran yüksekliği (çentik / ev çubuğu dahil)
+  function setFullHeight() {
+    var portrait = window.innerHeight >= window.innerWidth;
+    var screenH = portrait ? Math.max(screen.height, screen.width) : Math.min(screen.height, screen.width);
+    var h = Math.max(window.innerHeight, document.documentElement.clientHeight, screenH);
+    document.documentElement.style.setProperty('--full-h', h + 'px');
+  }
+  document.addEventListener('touchmove', function (e) { if (e.target.id === 'cv') e.preventDefault(); }, { passive: false });
+  window.addEventListener('scroll', function () { window.scrollTo(0, 0); });
+
+  setFullHeight();
+  window.addEventListener('resize', setFullHeight);
+  window.addEventListener('orientationchange', function () { setTimeout(setFullHeight, 250); });
+
+  // Service worker (HTTPS gerekir)
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
+})();
+</script>
+<script>
+(function () {
+  var BG = '#000000';
+  var cv = document.getElementById('cv'), bar = document.getElementById('bar'), info = document.getElementById('info');
+  var ctx = cv.getContext('2d', { alpha: false, desynchronized: true });
+  var strokes = [], cur = null, pid = null, tool = 'pen', color = '#ffffff', dpr = 1;
+  function $(id) { return document.getElementById(id); }
+
+  function wipe() { ctx.fillStyle = BG; ctx.fillRect(0, 0, cv.clientWidth, cv.clientHeight); }
+
+  // a -> b arası tek parça; noktalar [x, y, basınç]
+  function segment(s, a, b) {
+    var p = (a[2] + b[2]) / 2;
+    var w = s.size * (0.15 + 0.85 * Math.pow(p, 1 / s.sens));
+    if (s.erase) w *= 3;
+    ctx.strokeStyle = s.erase ? BG : s.color;
+    ctx.lineWidth = w; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] + 0.01, b[1]); ctx.stroke();
+  }
+
+  function redraw() {
+    wipe();
+    var start = 0;
+    strokes.forEach(function (s, i) { if (s.clear) start = i + 1; });
+    strokes.slice(start).forEach(function (s) {
+      s.pts.forEach(function (p, i) { segment(s, s.pts[i - 1] || p, p); });
+    });
+  }
+
+  function resize() {
+    var d = window.devicePixelRatio || 1;
+    var w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d);
+    if (w === cv.width && h === cv.height) return;
+    dpr = d; cv.width = w; cv.height = h;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    redraw();
+  }
+
+  function point(e, r) { return [e.clientX - r.left, e.clientY - r.top, e.pressure]; }
+
+  function end() { cur = null; pid = null; bar.style.pointerEvents = ''; }
+
+  function handle(e) {
+    if (e.pointerType !== 'pen') {
+      if (!cur) info.textContent = 'Parmak / avuç: yok sayılıyor';
+      return;
+    }
+    e.preventDefault();
+    if (pid !== null && e.pointerId !== pid) return;
+    var side = (e.buttons & 34) !== 0;   // yan tuş (2) veya silgi ucu (32)
+    info.textContent = 'S Pen, basınç ' + e.pressure.toFixed(2) + (side ? ', yan tuş' : '');
+    var list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
+    if (!list.length) list = [e];
+    var r = cv.getBoundingClientRect();
+    list.forEach(function (ev) {
+      if (ev.pressure <= 0) { if (cur) end(); return; }   // kalem havada
+      var p = point(ev, r);
+      if (!cur) {
+        pid = e.pointerId;
+        cur = { erase: side || tool === 'eraser', color: color, size: +$('size').value, sens: $('sens').value / 100, pts: [] };
+        strokes.push(cur);
+        bar.style.pointerEvents = 'none';   // çizerken avuç düğmelere basmasın
+      }
+      segment(cur, cur.pts[cur.pts.length - 1] || p, p);
+      cur.pts.push(p);
+    });
+  }
+
+  cv.addEventListener('pointerdown', function (e) {
+    if (e.pointerType === 'pen') cv.setPointerCapture(e.pointerId);
+    handle(e);
+  });
+  cv.addEventListener('pointermove', handle);
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) {
+    cv.addEventListener(n, function (e) { if (e.pointerId === pid) end(); });
+  });
+  document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+
+  function setTool(t) {
+    tool = t;
+    $('pen').classList.toggle('on', t === 'pen');
+    $('eraser').classList.toggle('on', t === 'eraser');
+  }
+  $('pen').onclick = function () { setTool('pen'); };
+  $('eraser').onclick = function () { setTool('eraser'); };
+  $('undo').onclick = function () { strokes.pop(); redraw(); };
+  $('clear').onclick = function () {   // Geri al ile geri gelir
+    if (strokes.length && !strokes[strokes.length - 1].clear) { strokes.push({ clear: true, pts: [] }); redraw(); }
+  };
+  $('side').onclick = function () { bar.classList.toggle('right'); };
+  ['#ffffff', '#ff3b30', '#ffcc00', '#34c759', '#0a84ff'].forEach(function (c, i) {
+    var b = document.createElement('button');
+    b.className = 'c' + (i ? '' : ' on'); b.style.background = c;
+    b.setAttribute('aria-label', 'Renk ' + c);
+    b.onclick = function () {
+      color = c; setTool('pen');
+      document.querySelectorAll('.c').forEach(function (x) { x.classList.toggle('on', x === b); });
+    };
+    $('colors').appendChild(b);
+  });
+
+  new ResizeObserver(resize).observe(cv);
+  resize();
+})();
+</script>
+</body>
+</html>
