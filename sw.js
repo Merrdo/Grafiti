@@ -1,4 +1,4 @@
-const CACHE = 'dd-v23'; // dosyaları değiştirince sürümü artır
+const CACHE = 'dd-v24'; // dosyaları değiştirince sürümü artır
 const ASSETS = [
   './', './index.html', './manifest.json', './tani.js',
   './icons/favicon.png', './icons/icon-192.png', './icons/icon-512.png',

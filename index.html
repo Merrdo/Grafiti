@@ -56,13 +56,28 @@
   #glide{position:absolute;left:8px;top:0;width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--ink);transition:transform .35s var(--ease),box-shadow .2s}
   hr{border:0;border-top:1px solid #3a3c44;margin:4px 8px}
   #more i{width:30px;height:30px;border-radius:50%;background:var(--ink);border:3px solid #fff;transition:background .25s}
-  #fly{position:absolute;left:calc(100% + 12px);top:0;width:264px;max-height:calc(100vh - 16px);overflow-y:auto;scrollbar-width:none;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid #34363d;border-radius:24px;box-shadow:0 12px 36px #0008;
-    opacity:0;visibility:hidden;transform:translateX(-14px) scale(.94);transform-origin:left center;transition:opacity .18s,transform .3s var(--ease),visibility .3s}
-  #bar.right #fly{left:auto;right:calc(100% + 12px);transform-origin:right center;transform:translateX(14px) scale(.94)}
-  #bar #fly.open{opacity:1;visibility:visible;transform:none}
+  #fly{position:absolute;left:calc(100% + 12px);top:0;width:264px;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--card);border:1px solid #34363d;border-radius:24px;box-shadow:0 12px 36px #0008;
+    opacity:0;visibility:hidden;transform:translateX(-14px) scale(.94);transform-origin:left top;transition:opacity .18s,transform .3s var(--ease),visibility .3s}
+  #bar #fly.flip{left:auto;right:calc(100% + 12px);transform-origin:right top;transform:translateX(14px) scale(.94)}
+  #bar #fly.open{opacity:1;visibility:visible;transform:scale(var(--s,1))}
+  #bar,#lp,#fly{will-change:transform,translate;touch-action:none}
+  #bar.drag,#lp.drag,#fly.drag{border-color:var(--ink);cursor:grabbing}
+  input[type=range]{touch-action:none}
+  .walls{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+  .walls button{height:62px;padding:0 0 5px;display:flex;align-items:flex-end;justify-content:center;font-size:12px;text-shadow:0 1px 3px #000;border:2px solid #44464f}
+  .walls [data-w=black]{background:#000}
+  .walls [data-w=brick]{background:repeating-linear-gradient(0deg,#0000 0 13px,#c9b8a8 13px 15px),#9c4a35}
+  .walls [data-w=concrete]{background:#85847f}
+  .walls [data-w=paper]{background:#e9e2d0}
+  #fly .walls button.on{border-color:var(--ink);box-shadow:0 0 0 2px var(--ink)}
+  #fly .walls button.on[data-w=black]{background:#000;color:#fff}
+  #fly .walls button.on[data-w=brick]{background:repeating-linear-gradient(0deg,#0000 0 13px,#c9b8a8 13px 15px),#9c4a35;color:#fff}
+  #fly .walls button.on[data-w=concrete]{background:#85847f;color:#fff}
+  #fly .walls button.on[data-w=paper]{background:#e9e2d0;color:#fff}
+  #fly #clear.sure{background:#e5383b}
   .s{display:none;flex-direction:column;gap:12px;flex:none}
   #fly[data-m=tool] .tool,#fly[data-m=tool][data-k=spray] .spray,#fly[data-m=tool]:not([data-k=erase]) .color,#fly[data-m=color] .color,#fly[data-m=menu] .menu{display:flex}
-  #prev{height:56px;background:#101114;border-radius:16px;fill:none;stroke:var(--ink);stroke-linecap:round}
+  #prev{height:64px;flex:none;background:#101114;border-radius:16px;fill:none;stroke:var(--ink);stroke-linecap:round}
   #fly[data-k=erase] #prev{stroke:#8b8e98}
   label{display:grid;gap:4px}
   input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:none}
@@ -112,21 +127,22 @@
     <button class="k" data-t="spray" aria-label="Sprey" title="Sprey"><svg viewBox="0 0 24 24"><path d="M3 3h.01" /><path d="M7 5h.01" /><path d="M11 7h.01" /><path d="M3 7h.01" /><path d="M7 9h.01" /><path d="M3 11h.01" /><rect width="4" height="4" x="15" y="5" /><path d="m19 9 2 2v10c0 .6-.4 1-1 1h-6c-.6 0-1-.4-1-1V11l2-2" /><path d="m13 14 8-2" /><path d="m13 19 8-2" /></svg></button>
     <button class="k" data-t="pen" aria-label="Kalem" title="Kalem"><svg viewBox="0 0 24 24"><path d="M15.707 21.293a1 1 0 0 1-1.414 0l-1.586-1.586a1 1 0 0 1 0-1.414l5.586-5.586a1 1 0 0 1 1.414 0l1.586 1.586a1 1 0 0 1 0 1.414z" /><path d="m18 13-1.375-6.874a1 1 0 0 0-.746-.776L3.235 2.028a1 1 0 0 0-1.207 1.207L5.35 15.879a1 1 0 0 0 .776.746L13 18" /><path d="m2.3 2.3 7.286 7.286" /><circle cx="11" cy="11" r="2" /></svg></button>
     <button class="k" data-t="marker" aria-label="Marker" title="Marker"><svg viewBox="0 0 24 24"><path d="m9 11-6 6v3h9l3-3" /><path d="m22 12-4.6 4.6a2 2 0 0 1-2.8 0l-5.2-5.2a2 2 0 0 1 0-2.8L14 4" /></svg></button>
-    <button class="k" data-t="erase" aria-label="Silgi" title="Silgi"><svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /><path d="M22 21H7" /><path d="m5 11 9 9" /></svg></button>
+    <button class="k" data-t="erase" aria-label="Silgi" title="Silgi"><svg viewBox="0 0 24 24"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21" /><path d="M13 21H7" /><path d="m5 11 9 9" /></svg></button>
     <hr><button class="k" id="more" aria-label="Renk"><i></i></button>
     <button class="k" id="lbtn" aria-label="Katmanlar" title="Katmanlar"><svg viewBox="0 0 24 24"><path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z" /><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65" /><path d="m22 12.65-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65" /></svg></button>
     <button class="k" id="undo" aria-label="Geri al" title="Geri al"><svg viewBox="0 0 24 24"><path d="M9 14 4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11" /></svg></button>
     <button class="k" id="redo" aria-label="Yinele" title="Yinele"><svg viewBox="0 0 24 24"><path d="m15 14 5-5-5-5" /><path d="M20 9H9.5A5.5 5.5 0 0 0 4 14.5A5.5 5.5 0 0 0 9.5 20H13" /></svg></button>
     <button class="k" id="menu" aria-label="Menü" title="Menü"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /><circle cx="5" cy="12" r="1" /></svg></button>
     <div id="fly">
-      <div class="s tool"><svg id="prev" viewBox="0 0 232 56"><path d="M24 34C62 4 92 52 130 30S188 12 208 26"/></svg>
+      <div class="s tool"><svg id="prev" viewBox="0 0 232 64"><path d="M24 38C62 8 92 56 130 34S188 16 208 30"/></svg>
         <label>Boyut<input id="size" type="range" min="3" max="80" value="24"></label>
         <label>Basınç hassasiyeti<input id="sens" type="range" min="30" max="250" value="100"></label></div>
       <div class="s spray"><input id="cap" type="hidden" value="normal"><div class="seg"><button data-c="normal">Normal</button><button data-c="thin">İnce</button><button data-c="fat">Geniş</button><button data-c="splat">Sıçrat</button></div><button id="drip" class="on">Boya akması</button></div>
       <div class="s color"><div id="colors"><button id="mixbtn" aria-label="Renk karıştır"><svg viewBox="0 0 24 24"><path d="M5 12h14" /><path d="M12 5v14" /></svg></button></div>
         <div id="mix"><div id="sv"><b></b></div><div id="hue"><b></b></div><output id="hex"></output></div></div>
-      <div class="s menu"><select id="bg" aria-label="Duvar"><option value="black">Siyah duvar</option><option value="brick">Tuğla duvar</option><option value="concrete">Beton duvar</option><option value="paper">Kağıt</option></select>
-        <button id="side">Paneli diğer tarafa al</button><button id="save">PNG kaydet</button><button id="clear">Çizimi temizle</button></div>
+      <div class="s menu"><input id="bg" type="hidden" value="black"><span>Duvar</span>
+        <div class="walls"><button data-w="black">Siyah</button><button data-w="brick">Tuğla</button><button data-w="concrete">Beton</button><button data-w="paper">Kağıt</button></div>
+        <button id="side">Paneli diğer tarafa al</button><button id="save">PNG olarak kaydet</button><button id="clear">Çizimi temizle</button></div>
     </div>
   </div>
 </div>
@@ -485,7 +501,7 @@
   try { Object.assign(cfg, JSON.parse(localStorage.getItem('dd-tools'))); } catch (e) {}
   function preview() {
     var w = $('size').value * { spray: 1.4, pen: .6, marker: 1, erase: 2.5 }[tool];
-    $('prev').style.strokeWidth = Math.min(40, w);
+    $('prev').style.strokeWidth = Math.min(28, w);
     $('prev').style.strokeDasharray = tool === 'spray' ? '1 5' : 'none';
   }
   function setTool(t) {
@@ -498,9 +514,55 @@
     fly.dataset.m = m; $('mix').classList.remove('open'); fly.classList.add('open'); $('lp').hidden = true; $('lbtn').classList.remove('on'); knobs(); place(btn);
   }
   function place(btn) {
-    var top = bar.getBoundingClientRect().top, h = fly.offsetHeight;
-    fly.style.top = Math.max(8 - top, Math.min(btn.offsetTop + 24 - h / 2, innerHeight - 8 - top - h)) + 'px';
+    var b = bar.getBoundingClientRect(), h = fly.offsetHeight, s = Math.min(1, (innerHeight - 16) / h);
+    fly.style.setProperty('--s', s); move(fly, 0, 0);
+    fly.classList.toggle('flip', b.left + b.width / 2 > innerWidth / 2);
+    fly.style.top = Math.max(8 - b.top, Math.min(btn.offsetTop + 24 - h * s / 2, innerHeight - 8 - b.top - h * s)) + 'px';
   }
+
+  // Panele basılı tutunca sürüklenir
+  function move(p, x, y) { p.off = [x, y]; p.style.translate = x + 'px ' + y + 'px'; }
+  var hold = null, dragged = false;
+  function drop() {
+    if (!hold) return;
+    clearTimeout(hold.timer);
+    if (hold.on) {
+      hold.p.classList.remove('drag'); dragged = true; setTimeout(function () { dragged = false; }, 80);
+      if (hold.p === bar) { try { localStorage.setItem('drippy-bar', JSON.stringify([bar.off, bar.classList.contains('right')])); } catch (e) {} }
+    }
+    hold = null;
+  }
+  [bar, $('lp')].forEach(function (root) {
+    root.addEventListener('pointerdown', function (e) {
+      if (!e.isPrimary || e.target.closest('input,#sv,#hue')) return;
+      drop();
+      var p = e.target.closest('#fly') || root, o = p.off || [0, 0];
+      var k = hold = { p: p, id: e.pointerId, x: e.clientX, y: e.clientY, o: o };
+      k.timer = setTimeout(function () {
+        var r = p.getBoundingClientRect();
+        k.on = true; p.classList.add('drag'); p.setPointerCapture(k.id);
+        k.min = [o[0] - r.left + 4, o[1] - r.top + 4];
+        k.max = [o[0] + innerWidth - r.right - 4, o[1] + innerHeight - r.bottom - 4];
+      }, 300);
+    });
+  });
+  addEventListener('pointermove', function (e) {
+    if (!hold || e.pointerId !== hold.id) return;
+    var dx = e.clientX - hold.x, dy = e.clientY - hold.y;
+    if (!hold.on) { if (Math.hypot(dx, dy) > 9) drop(); return; }
+    move(hold.p, Math.max(hold.min[0], Math.min(hold.max[0], hold.o[0] + dx)), Math.max(hold.min[1], Math.min(hold.max[1], hold.o[1] + dy)));
+  });
+  addEventListener('pointerup', drop); addEventListener('pointercancel', drop);
+  document.addEventListener('touchmove', function (e) { if (hold && hold.on) e.preventDefault(); }, { passive: false });
+  document.addEventListener('click', function (e) { if (dragged) { e.stopPropagation(); e.preventDefault(); } }, true);
+  try {
+    var kept = JSON.parse(localStorage.getItem('drippy-bar'));
+    if (kept) {
+      bar.classList.toggle('right', kept[1]); $('lp').classList.toggle('left', kept[1]); move(bar, kept[0][0], kept[0][1]);
+      var kr = bar.getBoundingClientRect();
+      if (kr.left < 0 || kr.top < 0 || kr.right > innerWidth || kr.bottom > innerHeight) move(bar, 0, 0);
+    }
+  } catch (e) {}
   setTool(tool);
   tools.forEach(function (b) { b.onclick = function () {
     if (tool === b.dataset.t) return open('tool', b);
@@ -511,6 +573,8 @@
   pad.addEventListener('pointerdown', function () { close(); $('lp').hidden = true; $('lbtn').classList.remove('on'); });
   $('size').oninput = $('sens').oninput = function () {
     cfg[tool] = [+$('size').value, +$('sens').value]; preview();
+  };
+  $('size').onchange = $('sens').onchange = function () {
     try { localStorage.setItem('dd-tools', JSON.stringify(cfg)); } catch (e) {}
   };
   var caps = document.querySelectorAll('[data-c]');
@@ -538,10 +602,14 @@
     $('hue').firstChild.style.left = hsv[0] / 3.6 + '%'; $('hex').textContent = color.toUpperCase();
   }
   function drag(node, fn) {
+    var next = null;
     function go(e) {
-      var r = node.getBoundingClientRect();
-      fn(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), Math.max(0, Math.min(1, (e.clientY - r.top) / r.height)));
-      setColor(rgbHex(hsv[0], hsv[1], hsv[2]), null, true); knobs();
+      var first = !next; next = [e.clientX, e.clientY];
+      if (first) requestAnimationFrame(function () {
+        var r = node.getBoundingClientRect();
+        fn(Math.max(0, Math.min(1, (next[0] - r.left) / r.width)), Math.max(0, Math.min(1, (next[1] - r.top) / r.height)));
+        next = null; setColor(rgbHex(hsv[0], hsv[1], hsv[2]), null, true); knobs();
+      });
     }
     node.onpointerdown = function (e) { node.setPointerCapture(e.pointerId); go(e); };
     node.onpointermove = function (e) { if (node.hasPointerCapture(e.pointerId)) go(e); };
@@ -550,7 +618,7 @@
   drag($('hue'), function (x) { hsv[0] = Math.min(359.9, x * 360); });
   $('mixbtn').onclick = function () { $('mix').classList.toggle('open'); knobs(); place(tools[0]); };
   function setColor(c, el, mixed) {
-    color = c; document.documentElement.style.setProperty('--ink', c); if (tool === 'erase') setTool('spray');
+    color = c; bar.style.setProperty('--ink', c); $('lp').style.setProperty('--ink', c); if (tool === 'erase') setTool('spray');
     document.querySelectorAll('.c').forEach(function (x) { x.classList.toggle('on', x === el); });
     if (!mixed) { fromHex(c); knobs(); }
   }
@@ -563,10 +631,21 @@
   $('drip').onclick = function () { drip = !drip; this.classList.toggle('on', drip); };
   $('undo').onclick = function () { step(-1); };
   $('redo').onclick = function () { step(1); };
-  $('clear').onclick = function () { if (cur) return; drips = []; if (dirty) commit(); ctx.clearRect(0, 0, S, S); mark(0, 0, 0); mark(S, S, 0); commit(); };
-  $('side').onclick = function () { bar.classList.toggle('right'); };
+  $('clear').onclick = function () { var c = this; if (cur) return;
+    if (!c.classList.contains('sure')) { c.classList.add('sure'); c.textContent = 'Emin misin?'; setTimeout(function () { c.classList.remove('sure'); c.textContent = 'Çizimi temizle'; }, 2500); return; }
+    c.classList.remove('sure'); c.textContent = 'Çizimi temizle'; drips = []; if (dirty) commit(); ctx.clearRect(0, 0, S, S); mark(0, 0, 0); mark(S, S, 0); commit(); };
+  $('side').onclick = function () {
+    var a = bar.getBoundingClientRect(), right = a.left + a.width / 2 < innerWidth / 2, y = bar.off ? bar.off[1] : 0;
+    close(); bar.classList.toggle('right', right); $('lp').classList.toggle('left', right); move(bar, 0, y);
+    var dx = a.left - bar.getBoundingClientRect().left;
+    bar.animate([{ translate: dx + 'px ' + y + 'px' }, { translate: '0px ' + y + 'px' }], { duration: 480, easing: 'cubic-bezier(.22,1,.36,1)' });
+    try { localStorage.setItem('drippy-bar', JSON.stringify([bar.off, right])); } catch (e) {}
+  };
+  var walls = document.querySelectorAll('[data-w]');
+  function markWall() { walls.forEach(function (b) { b.classList.toggle('on', b.dataset.w === $('bg').value); }); }
+  walls.forEach(function (b) { b.onclick = function () { $('bg').value = b.dataset.w; $('bg').onchange(); markWall(); }; });
   try { $('bg').value = localStorage.getItem('dd-bg') || 'black'; } catch (e) {}
-  $('bg').onchange = function () { drawWall(this.value); try { localStorage.setItem('dd-bg', this.value); } catch (e) {} };
+  $('bg').onchange = function () { drawWall($('bg').value); try { localStorage.setItem('dd-bg', $('bg').value); } catch (e) {} };
   $('save').onclick = function () {
     var o = document.createElement('canvas');
     o.width = Math.min(cv.width, stage.clientWidth * D); o.height = Math.min(cv.height, stage.clientHeight * D);
@@ -579,7 +658,7 @@
   };
 
   $('lbtn').onclick = function () { if (!ready) return; $('lp').hidden = !$('lp').hidden; this.classList.toggle('on', !$('lp').hidden); close(); if (!$('lp').hidden) panel(); };
-  drawWall($('bg').value);
+  drawWall($('bg').value); markWall();
   // Önce kayıtlı katmanları yükle
   pad.width = Math.round(S * D);   // tanı raporu için
   pad.style.pointerEvents = 'none';
