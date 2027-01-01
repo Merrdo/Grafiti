@@ -50,7 +50,7 @@
     return 'orta ' + q(.5) + ' / %95 ' + q(.95) + ' / en çok ' + q(1) + ' ms';
   }
   function report() {
-    var out = ['DD TANI sürüm 15', navigator.userAgent,
+    var out = ['DD TANI sürüm 16', navigator.userAgent,
       'ekran ' + screen.width + 'x' + screen.height + ' dpr ' + devicePixelRatio + ' tuval ' + cv.width,
       'düşük gecikme: ' + 'kapalı',
       'uzun takılma (>50 ms): ' + long.length + ' adet, ' + sum(long)];
@@ -62,7 +62,7 @@
     });
     out.push('', '[kalem tuşu]');
     Object.keys(keys).forEach(function (k) { out.push(k + ' x' + keys[k]); });
-    out.push('', '[tuş sırası, son 60 değişim]', 'mod: ' + document.getElementById('keymode').textContent);
+    out.push('', '[tuş sırası, son 60 değişim]');
     return out.concat(seq).join('\n');
   }
 
