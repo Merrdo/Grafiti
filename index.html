@@ -42,24 +42,43 @@
   }
 
   #wall,#cv { position:absolute; left:0; top:0; touch-action:none; }
-  #bar { position:absolute; left:10px; top:50%; transform:translateY(-50%); max-height:90%; overflow-y:auto;
-    display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 8px;
-    background:#1c1c1f; border-radius:18px; color:#fff; font:12px system-ui,sans-serif; }
-  #bar.right { left:auto; right:10px; }
-  #bar button, #bar select { width:64px; min-height:36px; flex:none; border:0; border-radius:10px; background:#2e2e33; color:#fff; font:inherit; text-align:center; }
-  #bar button.on { background:#fff; color:#000; }
-  #bar .c { width:28px; min-height:28px; height:28px; border-radius:50%; border:3px solid #1c1c1f; }
-  #bar .c.on { outline:2px solid #fff; }
-  #bar input[type=color] { width:40px; height:30px; flex:none; border:0; background:none; }
-  #bar input[type=range] { writing-mode:vertical-lr; direction:rtl; height:80px; flex:none; }
+:root{--ink:#ff5a1f;--card:#1d1e22;--key:#2b2d33;--text:#f3f4f6;--ease:cubic-bezier(.2,.9,.25,1.15)}
+  #bar,#lp{position:absolute;top:50%;z-index:4;background:var(--card);border:1px solid #34363d;box-shadow:0 12px 36px #0008;color:var(--text);font:13px system-ui,sans-serif}
+  #bar{left:12px;transform:translateY(-50%);display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:32px}
+  #bar.right{left:auto;right:12px}
+  button,select{border:0;border-radius:14px;background:var(--key);color:var(--text);font:inherit;min-height:44px;transition:transform .15s,background .2s,color .2s}
+  button:active{transform:scale(.9)}
+  button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid #fff}
+  .k{width:48px;height:48px;flex:none;display:grid;place-items:center;position:relative;background:none;border-radius:50%}
+  .k svg{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  #bar [data-t].on{color:#111}
+  #glide{position:absolute;left:8px;top:0;width:48px;height:48px;border-radius:50%;background:#fff;box-shadow:0 0 0 3px var(--ink);transition:transform .35s var(--ease),box-shadow .2s}
+  hr{border:0;border-top:1px solid #3a3c44;margin:4px 8px}
+  #more i{width:30px;height:30px;border-radius:50%;background:var(--ink);border:3px solid #fff;transition:background .25s}
+  #fly{position:absolute;left:calc(100% + 12px);top:50%;width:264px;padding:16px;display:flex;flex-direction:column;gap:14px;background:var(--card);border:1px solid #34363d;border-radius:24px;box-shadow:0 12px 36px #0008;
+    opacity:0;visibility:hidden;transform:translate(-14px,-50%) scale(.95);transform-origin:left center;transition:opacity .18s,transform .3s var(--ease),visibility .3s}
+  #bar.right #fly{left:auto;right:calc(100% + 12px);transform-origin:right center;transform:translate(14px,-50%) scale(.95)}
+  #bar #fly.open{opacity:1;visibility:visible;transform:translate(0,-50%)}
+  #colors{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;justify-items:center}
+  .c,#pick{width:42px;height:42px;min-height:0;border-radius:50%;border:3px solid var(--card)}
+  .c.on{outline:2px solid #fff}
+  #pick{padding:0;background:conic-gradient(red,#ff0,#0f0,#0ff,#00f,#f0f,red);overflow:hidden}
+  #pick::-webkit-color-swatch-wrapper,#pick::-webkit-color-swatch{opacity:0}
+  label{display:grid;gap:4px}
+  input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:30px;background:none}
+  input[type=range]::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:var(--key)}
+  input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:24px;height:24px;margin-top:-8px;border-radius:50%;background:#fff;border:5px solid var(--ink)}
+  .row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #fly button.on,#lp button.on{background:#fff;color:#111}
   .ly { position:absolute; left:0; top:0; pointer-events:none; }
-  #lp { position:absolute; right:10px; top:50%; transform:translateY(-50%); z-index:4; display:flex; flex-direction:column; gap:6px; padding:10px; background:#1c1c1f; border-radius:16px; }
-  #lp[hidden] { display:none; }
-  #bar.right ~ #lp, #lp.left { left:10px; right:auto; }
-  #lp div { display:flex; gap:6px; }
-  #lp button { flex:1; min-width:52px; min-height:38px; border:0; border-radius:10px; background:#2e2e33; color:#fff; font:13px system-ui,sans-serif; }
-  #lp button.on { background:#fff; color:#000; }
-  #lp button:disabled { opacity:.35; }
+  #lp{right:12px;transform:translateY(-50%);display:flex;flex-direction:column;gap:6px;padding:12px;border-radius:24px;animation:in .3s var(--ease)}
+  #lp[hidden]{display:none}
+  #lp.left{left:12px;right:auto}
+  #lp div{display:flex;gap:6px}
+  #lp button{flex:1;min-width:64px}
+  #lp button:disabled{opacity:.35}
+  @keyframes in{from{opacity:0;scale:.92}}
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
@@ -67,17 +86,23 @@
   <canvas id="wall"></canvas><div id="layers"></div><div id="cv"></div>
   <div id="lp" hidden></div>
   <div id="bar">
-    <button data-t="spray" class="on">Sprey</button><button data-t="pen">Kalem</button>
-    <button data-t="marker">Marker</button><button data-t="erase">Silgi</button>
-    <select id="cap" aria-label="Sprey ucu"><option value="normal">Normal</option><option value="thin">İnce</option><option value="fat">Geniş</option><option value="splat">Sıçratma</option></select>
-    <button id="drip" class="on">Akma</button>
-    <div id="colors" style="display:contents"></div><input id="pick" type="color" value="#ff5a1f" aria-label="Özel renk">
-    <span>Kalınlık</span><input id="size" type="range" min="3" max="80" value="24">
-    <span>Basınç</span><input id="sens" type="range" min="30" max="250" value="100">
-    <select id="bg" aria-label="Duvar"><option value="black">Siyah</option><option value="brick">Tuğla</option><option value="concrete">Beton</option><option value="paper">Kağıt</option></select>
-    <button id="lbtn">Katmanlar</button>
-    <button id="undo">Geri al</button><button id="redo">Yinele</button>
-    <button id="clear">Temizle</button><button id="save">PNG kaydet</button><button id="side">Taraf</button>
+    <span id="glide"></span>
+    <button class="k" data-t="spray" aria-label="Sprey" title="Sprey"><svg viewBox="0 0 24 24"><path d="M8 9h7v12H8zM10 9V6h3v3M17 4h.01M20 6h.01M17 8h.01M20 2h.01"/></svg></button>
+    <button class="k" data-t="pen" aria-label="Kalem" title="Kalem"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19zM14 7l3 3"/></svg></button>
+    <button class="k" data-t="marker" aria-label="Marker" title="Marker"><svg viewBox="0 0 24 24"><path d="M9 15l-2-2 8-9 5 5-9 8zM7 13l-3 6 6-2M13 21h8"/></svg></button>
+    <button class="k" data-t="erase" aria-label="Silgi" title="Silgi"><svg viewBox="0 0 24 24"><path d="M4 15l9-10 7 7-8 8H8zM9 10l6 7M12 20h9"/></svg></button>
+    <hr><button class="k" id="more" aria-label="Renk ve ayarlar"><i></i></button>
+    <button class="k" id="lbtn" aria-label="Katmanlar" title="Katmanlar"><svg viewBox="0 0 24 24"><path d="M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"/></svg></button>
+    <button class="k" id="undo" aria-label="Geri al" title="Geri al"><svg viewBox="0 0 24 24"><path d="M9 7L4 12l5 5M4 12h10a6 6 0 016 6"/></svg></button>
+    <button class="k" id="redo" aria-label="Yinele" title="Yinele"><svg viewBox="0 0 24 24"><path d="M15 7l5 5-5 5M20 12H10a6 6 0 00-6 6"/></svg></button>
+    <div id="fly">
+      <div id="colors"><input id="pick" type="color" value="#ff5a1f" aria-label="Özel renk"></div>
+      <label>Kalınlık<input id="size" type="range" min="3" max="80" value="24"></label>
+      <label>Basınç<input id="sens" type="range" min="30" max="250" value="100"></label>
+      <div class="row"><select id="cap" aria-label="Sprey ucu"><option value="normal">Normal uç</option><option value="thin">İnce uç</option><option value="fat">Geniş uç</option><option value="splat">Sıçratma</option></select><button id="drip" class="on">Akma</button></div>
+      <div class="row"><select id="bg" aria-label="Duvar"><option value="black">Siyah</option><option value="brick">Tuğla</option><option value="concrete">Beton</option><option value="paper">Kağıt</option></select><button id="side">Tarafı değiştir</button></div>
+      <div class="row"><button id="clear">Temizle</button><button id="save">PNG kaydet</button></div>
+    </div>
   </div>
 </div>
 
@@ -418,17 +443,21 @@
   document.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   var tools = document.querySelectorAll('[data-t]');
-  function setTool(t) { tool = t; tools.forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); }); }
+  function setTool(t) { tool = t; tools.forEach(function (b) { b.classList.toggle('on', b.dataset.t === t); if (b.dataset.t === t) $('glide').style.transform = 'translateY(' + b.offsetTop + 'px)'; }); }
+  setTool(tool);
+  $('more').onclick = function () { $('fly').classList.toggle('open'); };
+  pad.addEventListener('pointerdown', function () { $('fly').classList.remove('open'); });
+  function ink(c) { document.documentElement.style.setProperty('--ink', c); }
   tools.forEach(function (b) { b.onclick = function () { setTool(b.dataset.t); }; });
   function setColor(c, el) {
-    color = c; if (tool === 'erase') setTool('spray');
+    color = c; ink(c); if (tool === 'erase') setTool('spray');
     document.querySelectorAll('.c').forEach(function (x) { x.classList.toggle('on', x === el); });
   }
   ['#ff5a1f', '#ffffff', '#111111', '#ffd60a', '#34c759', '#0a84ff', '#ff2d92'].forEach(function (c, i) {
     var b = document.createElement('button');
     b.className = 'c' + (i ? '' : ' on'); b.style.background = c; b.setAttribute('aria-label', 'Renk ' + c);
     b.onclick = function () { setColor(c, b); };
-    $('colors').appendChild(b);
+    $('colors').insertBefore(b, $('pick'));
   });
   $('pick').oninput = function () { setColor(this.value); };
   $('drip').onclick = function () { drip = !drip; this.classList.toggle('on', drip); };

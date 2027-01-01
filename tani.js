@@ -50,7 +50,7 @@
     return 'orta ' + q(.5) + ' / %95 ' + q(.95) + ' / en çok ' + q(1) + ' ms';
   }
   function report() {
-    var out = ['DD TANI sürüm 16', navigator.userAgent,
+    var out = ['DD TANI sürüm 17', navigator.userAgent,
       'ekran ' + screen.width + 'x' + screen.height + ' dpr ' + devicePixelRatio + ' tuval ' + cv.width,
       'düşük gecikme: ' + 'kapalı',
       'uzun takılma (>50 ms): ' + long.length + ' adet, ' + sum(long)];
@@ -70,6 +70,14 @@
   ui.style.cssText = 'position:absolute;top:24px;left:50%;transform:translateX(-50%);z-index:5;text-align:center;font:13px system-ui';
   ui.innerHTML = '<button>Rapor</button> <button></button> <button>Sıfırla</button><br><textarea readonly style="display:none;width:80vw;max-width:520px;height:50vh;margin-top:6px"></textarea>';
   document.getElementById('stage').appendChild(ui);
+  // Rapor gizli durur; ekrana parmakla iki kez dokununca açılır/kapanır
+  ui.hidden = true;
+  var tap = null;
+  document.getElementById('cv').addEventListener('pointerdown', function (e) {
+    if (e.pointerType !== 'touch' || !e.isPrimary) return;
+    if (tap && e.timeStamp - tap.timeStamp < 350 && Math.hypot(e.clientX - tap.clientX, e.clientY - tap.clientY) < 50) { ui.hidden = !ui.hidden; tap = null; }
+    else tap = e;
+  });
   var b = ui.querySelectorAll('button'), box = ui.querySelector('textarea');
   b[1].textContent = 'Düşük gecikme: ' + (get('dd-ld') === '1' ? 'açık' : 'kapalı');
   b[1].style.display = 'none';
