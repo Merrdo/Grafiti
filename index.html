@@ -97,9 +97,9 @@
 (function () {
   function $(id) { return document.getElementById(id); }
   var cv = $('cv'), wall = $('wall'), stage = $('stage'), bar = $('bar');
-  var ctx = cv.getContext('2d', { desynchronized: true });
+  var ctx = cv.getContext('2d');
   // Sabit kare tuval: ekran döndürülünce çizim bozulmaz
-  var D = window.devicePixelRatio || 1, S = Math.ceil(Math.max(screen.width, screen.height, innerWidth, innerHeight));
+  var D = Math.min(window.devicePixelRatio || 1, 1.5), S = Math.ceil(Math.max(screen.width, screen.height, innerWidth, innerHeight));
   [cv, wall].forEach(function (c) { c.width = c.height = S * D; c.style.width = c.style.height = S + 'px'; });
   ctx.scale(D, D);
 
@@ -120,7 +120,9 @@
   }
 
   var tool = 'spray', color = '#ff5a1f', cur = null, pid = null, drips = [], dirty = false, drip = true;
-  var hist = [], at = -1, queue = Promise.resolve(), saveTimer;
+  var hist = [], at = 0, box = null, saveTimer;
+  var base = document.createElement('canvas'); base.width = base.height = cv.width;   // onaylanmış çizimin kopyası
+  var bx = base.getContext('2d');
 
   // Kayıt: IndexedDB
   var db = new Promise(function (ok) {
@@ -129,48 +131,76 @@
     q.onsuccess = function () { ok(q.result); };
     q.onerror = function () { ok(null); };
   });
-  function persist() {
+  // Kayıt yalnızca kalem boştayken, 3 sn sonra
+  function store() {
     clearTimeout(saveTimer);
-    saveTimer = setTimeout(function () {
-      cv.toBlob(function (b) { db.then(function (d) { if (d) d.transaction('s', 'readwrite').objectStore('s').put(b, 'paint'); }); });
-    }, 800);
+    base.toBlob(function (b) { db.then(function (d) { if (d) d.transaction('s', 'readwrite').objectStore('s').put(b, 'paint'); }); });
   }
-  function snapshot() {
-    dirty = false;
-    var shot = createImageBitmap(cv);
-    queue = queue.then(function () { return shot; }).then(function (img) {
-      hist.splice(at + 1).forEach(function (b) { b.close(); });
-      hist.push(img); if (hist.length > 8) hist.shift().close();
-      at = hist.length - 1; persist();
+  function persist() { clearTimeout(saveTimer); saveTimer = setTimeout(store, 3000); }
+  document.addEventListener('visibilitychange', function () { if (document.hidden) store(); });
+
+  // Geri al: tüm tuval değil, yalnızca değişen dikdörtgen saklanır
+  function mark(x, y, r) {
+    if (!box) box = [x - r, y - r, x + r, y + r];
+    else box = [Math.min(box[0], x - r), Math.min(box[1], y - r), Math.max(box[2], x + r), Math.max(box[3], y + r)];
+  }
+  function cut(src, x, y, w, h) {
+    var c = document.createElement('canvas'); c.width = w; c.height = h;
+    c.getContext('2d').drawImage(src, x, y, w, h, 0, 0, w, h);
+    return c;
+  }
+  function put(h, img) {
+    [ctx, bx].forEach(function (g) {
+      g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
+      g.clearRect(h.x, h.y, img.width, img.height); g.drawImage(img, h.x, h.y); g.restore();
     });
   }
-  function restore(img) {
-    ctx.globalCompositeOperation = 'source-over';
-    ctx.clearRect(0, 0, S, S);
-    if (img) ctx.drawImage(img, 0, 0, S, S);
+  function commit() {
+    dirty = false;
+    if (!box) return;
+    var x = Math.max(0, Math.floor(box[0] * D)), y = Math.max(0, Math.floor(box[1] * D));
+    var w = Math.min(cv.width, Math.ceil(box[2] * D)) - x, h = Math.min(cv.height, Math.ceil(box[3] * D)) - y;
+    box = null;
+    if (w <= 0 || h <= 0) return;
+    var item = { x: x, y: y, b: cut(base, x, y, w, h), a: cut(cv, x, y, w, h) };
+    put(item, item.a);
+    hist.splice(at); hist.push(item); if (hist.length > 15) hist.shift();
+    at = hist.length; persist();
   }
   function step(n) {
     if (cur) return;
-    drips = []; if (dirty) snapshot();
-    queue = queue.then(function () {
-      if (hist[at + n]) { at += n; restore(hist[at]); persist(); }
-    });
+    drips = []; if (dirty) commit();
+    if (n < 0 && at > 0) { at--; put(hist[at], hist[at].b); persist(); }
+    if (n > 0 && at < hist.length) { put(hist[at], hist[at].a); at++; persist(); }
   }
 
   function dot(x, y, r) { ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); }
   function force(p) { return Math.pow(p, 1 / cur.sens); }
 
-  function spray(x, y, p, amount) {
-    var f = force(p), cap = cur.cap;
-    var R = cur.size * { normal: 1, thin: .45, fat: 2, splat: 1.5 }[cap] * (.5 + f * .7);
-    var n = Math.ceil((cap === 'splat' ? 5 : R * 1.6) * (.3 + f) * amount);
-    ctx.globalAlpha = .75;
-    for (var i = 0; i < n; i++) {
-      var a = Math.random() * 6.283, q = Math.random();
-      var d = R * (cap === 'splat' ? q : Math.pow(q, .8));
-      dot(x + Math.cos(a) * d, y + Math.sin(a) * d, cap === 'splat' ? .8 + Math.random() * R * .12 : .5 + Math.random() * 1.1);
-    }
+  // Sprey: noktalar çizgi başında bir kez hazırlanır, sonra damga olarak basılır
+  function stamps() {
+    var splat = cur.cap === 'splat';
+    var R = cur.size * { normal: 1, thin: .45, fat: 2, splat: 1.5 }[cur.cap];
+    cur.R = R;
+    cur.stamps = [0, 1, 2, 3, 4, 5].map(function () {
+      var c = document.createElement('canvas'), z = Math.ceil(R * 2 + 6);
+      c.width = c.height = Math.ceil(z * D);
+      var g = c.getContext('2d'); g.scale(D, D); g.fillStyle = cur.color;
+      var n = splat ? 10 : Math.ceil(R * 5);
+      for (var i = 0; i < n; i++) {
+        var a = Math.random() * 6.283, d = R * Math.pow(Math.random(), splat ? 1 : .7);
+        g.beginPath(); g.arc(z / 2 + Math.cos(a) * d, z / 2 + Math.sin(a) * d, splat ? .8 + Math.random() * R * .1 : .5 + Math.random() * .9, 0, 7); g.fill();
+      }
+      return c;
+    });
+  }
+  function spray(x, y, p, alpha) {
+    var f = force(p), img = cur.stamps[Math.random() * 6 | 0];
+    var z = img.width / D * (.5 + f * .7);
+    ctx.globalAlpha = alpha * (.35 + .65 * f);
+    ctx.drawImage(img, x - z / 2, y - z / 2, z, z);
     ctx.globalAlpha = 1;
+    mark(x, y, z / 2 + 2);
   }
 
   function line(a, b) {
@@ -178,9 +208,15 @@
     var p = (a[2] + b[2]) / 2, w = cur.size * (.15 + .85 * force(p));
     ctx.globalCompositeOperation = cur.tool === 'erase' ? 'destination-out' : 'source-over';
     ctx.fillStyle = ctx.strokeStyle = cur.color;
+    if (cur.tool !== 'spray') { mark(a[0], a[1], w * 1.5 + 4); mark(b[0], b[1], w * 1.5 + 4); }
     if (cur.tool === 'spray') {
-      var k = Math.max(1, Math.ceil(len / 3));
-      for (var i = 1; i <= k; i++) spray(a[0] + dx * i / k, a[1] + dy * i / k, p, .35);
+      var gap = Math.max(3, cur.R * .22);
+      cur.run += len;
+      while (cur.run >= gap) {
+        cur.run -= gap;
+        var t = len ? Math.max(0, 1 - cur.run / len) : 1;
+        spray(a[0] + dx * t, a[1] + dy * t, p, .7);
+      }
     } else if (cur.tool === 'marker') {   // kesik uçlu marker
       var ox = w * .45, oy = -w * .45;
       ctx.lineWidth = 3; ctx.lineJoin = 'round';
@@ -196,7 +232,7 @@
     if (cur && cur.tool === 'spray') {
       var l = cur.last;
       ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = cur.color;
-      spray(l[0], l[1], l[2], .25);
+      spray(l[0], l[1], l[2], .3);
       cur.dwell = Math.hypot(l[0] - cur.anchor[0], l[1] - cur.anchor[1]) < 6 ? cur.dwell + 1 : 0;
       if (!cur.dwell) cur.anchor = l;
       if (drip && cur.dwell > 30) {
@@ -207,11 +243,11 @@
     drips = drips.filter(function (d) {
       ctx.globalCompositeOperation = 'source-over'; ctx.fillStyle = d.color;
       d.y += 1.2; d.left -= 1.2; d.r *= .996;
-      dot(d.x, d.y, d.r);
+      dot(d.x, d.y, d.r); mark(d.x, d.y, d.r * 2);
       if (d.left > 0) return true;
       dot(d.x, d.y, d.r * 1.35); return false;
     });
-    if (dirty && !cur && !drips.length) snapshot();
+    if (dirty && !cur && !drips.length) commit();
     requestAnimationFrame(tick);
   }
 
@@ -227,8 +263,9 @@
       if (ev.pressure <= 0) { if (cur) end(); return; }
       var p = [ev.clientX - r.left, ev.clientY - r.top, ev.pressure];
       if (!cur) {
-        pid = e.pointerId; dirty = true;
-        cur = { tool: side ? 'erase' : tool, color: color, size: +$('size').value, sens: $('sens').value / 100, cap: $('cap').value, last: p, anchor: p, dwell: 0 };
+        pid = e.pointerId; dirty = true; clearTimeout(saveTimer);
+        cur = { tool: side ? 'erase' : tool, color: color, size: +$('size').value, sens: $('sens').value / 100, cap: $('cap').value, last: p, anchor: p, dwell: 0, run: 0 };
+        if (cur.tool === 'spray') { stamps(); spray(p[0], p[1], p[2], .7); }
         bar.style.pointerEvents = 'none';
       }
       line(cur.last, p); cur.last = p;
@@ -258,7 +295,7 @@
   $('drip').onclick = function () { drip = !drip; this.classList.toggle('on', drip); };
   $('undo').onclick = function () { step(-1); };
   $('redo').onclick = function () { step(1); };
-  $('clear').onclick = function () { drips = []; restore(null); snapshot(); };
+  $('clear').onclick = function () { if (cur) return; drips = []; if (dirty) commit(); ctx.clearRect(0, 0, S, S); mark(0, 0, 0); mark(S, S, 0); commit(); };
   $('side').onclick = function () { bar.classList.toggle('right'); };
   try { $('bg').value = localStorage.getItem('dd-bg') || 'black'; } catch (e) {}
   $('bg').onchange = function () { drawWall(this.value); try { localStorage.setItem('dd-bg', this.value); } catch (e) {} };
@@ -284,8 +321,8 @@
       q.onerror = function () { ok(null); };
     });
   }).then(function (img) {
-    if (img) ctx.drawImage(img, 0, 0, img.width / D, img.height / D);
-  }).catch(function () {}).then(function () { snapshot(); cv.style.pointerEvents = ''; requestAnimationFrame(tick); });
+    if (img) { ctx.drawImage(img, 0, 0, img.width / D, img.height / D); bx.drawImage(cv, 0, 0); }
+  }).catch(function () {}).then(function () { cv.style.pointerEvents = ''; requestAnimationFrame(tick); });
 })();
 </script>
 </body>
