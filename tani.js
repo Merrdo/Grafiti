@@ -40,9 +40,9 @@
     return 'orta ' + q(.5) + ' / %95 ' + q(.95) + ' / en çok ' + q(1) + ' ms';
   }
   function report() {
-    var out = ['DD TANI', navigator.userAgent,
+    var out = ['DD TANI sürüm 6', navigator.userAgent,
       'ekran ' + screen.width + 'x' + screen.height + ' dpr ' + devicePixelRatio + ' tuval ' + cv.width,
-      'düşük gecikme: ' + (get('dd-ld') === '1' ? 'AÇIK' : 'kapalı'),
+      'düşük gecikme: ' + 'kapalı',
       'uzun takılma (>50 ms): ' + long.length + ' adet, ' + sum(long)];
     Object.keys(stats).forEach(function (k) {
       var b = stats[k], sec = b.ms / 1000 || 1;
@@ -59,6 +59,7 @@
   document.getElementById('stage').appendChild(ui);
   var b = ui.querySelectorAll('button'), box = ui.querySelector('textarea');
   b[1].textContent = 'Düşük gecikme: ' + (get('dd-ld') === '1' ? 'açık' : 'kapalı');
+  b[1].style.display = 'none';
   b[0].onclick = function () {
     if (box.style.display !== 'none') { box.style.display = 'none'; return; }
     box.value = report(); box.style.display = 'inline-block'; box.select();

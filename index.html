@@ -97,7 +97,7 @@
 (function () {
   function $(id) { return document.getElementById(id); }
   var cv = $('cv'), wall = $('wall'), stage = $('stage'), bar = $('bar');
-  var ctx = cv.getContext('2d', { desynchronized: (function () { try { return localStorage.getItem('dd-ld') === '1'; } catch (e) { return false; } })() });
+  var ctx = cv.getContext('2d');
   // Sabit kare tuval: ekran döndürülünce çizim bozulmaz
   var D = Math.min(window.devicePixelRatio || 1, 1.5), S = Math.ceil(Math.max(screen.width, screen.height, innerWidth, innerHeight));
   [cv, wall].forEach(function (c) { c.width = c.height = S * D; c.style.width = c.style.height = S + 'px'; });
@@ -217,15 +217,25 @@
         var t = len ? Math.max(0, 1 - cur.run / len) : 1;
         spray(a[0] + dx * t, a[1] + dy * t, p, .7);
       }
-    } else if (cur.tool === 'marker') {   // kesik uçlu marker
-      var ox = w * .45, oy = -w * .45;
-      ctx.lineWidth = 3; ctx.lineJoin = 'round';
-      ctx.beginPath(); ctx.moveTo(a[0] - ox, a[1] - oy); ctx.lineTo(a[0] + ox, a[1] + oy);
-      ctx.lineTo(b[0] + ox, b[1] + oy); ctx.lineTo(b[0] - ox, b[1] - oy); ctx.closePath(); ctx.fill(); ctx.stroke();
     } else {
-      ctx.lineCap = 'round'; ctx.lineWidth = cur.tool === 'erase' ? w * 2.5 : w * .6;
-      ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0] + .01, b[1]); ctx.stroke();
+      if (!cur.nib) nib();
+      var full = cur.tool === 'erase' ? w * 2.5 : cur.tool === 'marker' ? w : w * .6;
+      var z = cur.nibSize * full / cur.nibFull;
+      var n = Math.max(1, Math.ceil(len / Math.max(1, full * (cur.tool === 'marker' ? .06 : .12))));
+      for (var j = 1; j <= n; j++) ctx.drawImage(cur.nib, a[0] + dx * j / n - z / 2, a[1] + dy * j / n - z / 2, z, z);
     }
+  }
+  function nib() {
+    var full = cur.tool === 'erase' ? cur.size * 2.5 : cur.tool === 'marker' ? cur.size : cur.size * .6;
+    var z = Math.ceil(full + 6), c = document.createElement('canvas');
+    c.width = c.height = Math.ceil(z * D);
+    var g = c.getContext('2d'); g.scale(c.width / z, c.width / z); g.fillStyle = g.strokeStyle = cur.color;
+    g.beginPath();
+    if (cur.tool === 'marker') {   // kesik uç
+      var o = full * .45; g.lineWidth = 3; g.lineCap = 'round';
+      g.moveTo(z / 2 - o, z / 2 + o); g.lineTo(z / 2 + o, z / 2 - o); g.stroke();
+    } else { g.arc(z / 2, z / 2, full / 2, 0, 7); g.fill(); }
+    cur.nib = c; cur.nibSize = z; cur.nibFull = full;
   }
 
   function tick() {
