@@ -385,7 +385,7 @@
   }
 
   function end() { cur = null; pid = null; bar.style.pointerEvents = $('lp').style.pointerEvents = ''; }
-  var sideAt = -1e9;
+  var held = false;
   // Samsung Internet yan tuşu, hareket olayında button=0 olarak bildiriyor (normalde -1)
   function sideDown(e) { return (e.buttons & 34) !== 0 || e.button === 5 || (e.type === 'pointermove' && e.button === 0); }
   // Tuş modu: 'line' = basılı tutarken silgi, bırakınca seçili araç; 'toggle' = havada basıp bırakınca silgi aç/kapa
@@ -399,6 +399,7 @@
   };
   function air(e) {
     if (e.pointerType !== 'pen') return;
+    if (e.type === 'pointermove') held = sideDown(e);
     if (e.pressure > 0) { armed = false; airDown = 0; return; }
     if (e.buttons === 0) {
       if (airDown && keyMode === 'toggle' && performance.now() - airDown < 1500) {
@@ -408,26 +409,25 @@
     } else if (armed && !airDown) airDown = performance.now();
   }
   ['pointerover', 'pointermove'].forEach(function (n) { pad.addEventListener(n, air, true); });
-  pad.addEventListener('pointerleave', function () { armed = false; airDown = 0; });
+  pad.addEventListener('pointerleave', function () { armed = false; airDown = 0; held = false; });
   function handle(e) {
     if (e.pointerType !== 'pen' || (pid !== null && e.pointerId !== pid)) return;
     e.preventDefault();
-    var side = sideDown(e);
+    // Basılılık her hareket olayında gelir; dokunma anında (pointerdown) son bilinen durum kullanılır
+    if (e.type === 'pointermove') held = sideDown(e);
+    var side = sideDown(e) || held;
     var list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
     if (!list.length) list = [e];
     var r = pad.getBoundingClientRect();
     list.forEach(function (ev) {
       if (ev.pressure <= 0) { if (cur) end(); return; }
       var p = [ev.clientX - r.left, ev.clientY - r.top, ev.pressure];
-      var bits = (e.buttons & 34) !== 0;
       if (cur && side && !cur.side) end();   // çizerken tuşa basıldı: silgiye geç
-      // tuş bırakıldı: seçili araca dön. Yalnızca basılılık buttons içinde görüldüyse bırakma anlaşılabilir
-      else if (cur && cur.side && cur.bits && !side && keyMode === 'line') end();
-      if (cur && bits) cur.bits = true;
+      else if (cur && cur.side && !side && keyMode === 'line') end();   // tuş bırakıldı: seçili araca dön
       if (!cur) {
         var erase = side;
         pid = e.pointerId; dirty = true; clearTimeout(saveTimer);
-        cur = { side: side, bits: bits, tool: erase ? 'erase' : tool, color: color, size: +$('size').value, sens: $('sens').value / 100, cap: $('cap').value, last: p, anchor: p, dwell: 0, run: 0, wet: {} };
+        cur = { side: side, tool: erase ? 'erase' : tool, color: color, size: +$('size').value, sens: $('sens').value / 100, cap: $('cap').value, last: p, anchor: p, dwell: 0, run: 0, wet: {} };
         if (cur.tool === 'spray') { stamps(); spray(p[0], p[1], p[2], .7); }
         bar.style.pointerEvents = $('lp').style.pointerEvents = 'none';
         if (!active.on) { active.on = true; arrange(); }
