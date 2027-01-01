@@ -68,7 +68,7 @@
   <div id="lp" hidden></div>
   <div id="bar">
     <button data-t="spray" class="on">Sprey</button><button data-t="pen">Kalem</button>
-    <button data-t="marker">Marker</button><button data-t="erase">Silgi</button>
+    <button data-t="marker">Marker</button><button data-t="erase">Silgi</button><button id="keymode"></button>
     <select id="cap" aria-label="Sprey ucu"><option value="normal">Normal</option><option value="thin">İnce</option><option value="fat">Geniş</option><option value="splat">Sıçratma</option></select>
     <button id="drip" class="on">Akma</button>
     <div id="colors" style="display:contents"></div><input id="pick" type="color" value="#ff5a1f" aria-label="Özel renk">
@@ -388,10 +388,27 @@
   var sideAt = -1e9;
   // Samsung Internet yan tuşu, hareket olayında button=0 olarak bildiriyor (normalde -1)
   function sideDown(e) { return (e.buttons & 34) !== 0 || e.button === 5 || (e.type === 'pointermove' && e.button === 0); }
-  function noteSide(e) {
-    if (e.pointerType === 'pen' && (sideDown(e) || (e.pressure === 0 && e.buttons === 1 && e.type !== 'pointerdown'))) sideAt = performance.now();
+  // Tuş modu: 'toggle' = havada basıp bırakınca silgi aç/kapa; 'line' = yalnızca çizerken basınca
+  var keyMode = 'toggle', armed = false, airDown = 0, prevTool = 'spray';
+  try { keyMode = localStorage.getItem('dd-key') || 'toggle'; } catch (e) {}
+  function keyLabel() { $('keymode').textContent = keyMode === 'toggle' ? 'Tuş: aç/kapa' : 'Tuş: çizgide'; }
+  keyLabel();
+  $('keymode').onclick = function () {
+    keyMode = keyMode === 'toggle' ? 'line' : 'toggle'; keyLabel();
+    try { localStorage.setItem('dd-key', keyMode); } catch (e) {}
+  };
+  function air(e) {
+    if (e.pointerType !== 'pen') return;
+    if (e.pressure > 0) { armed = false; airDown = 0; return; }
+    if (e.buttons === 0) {
+      if (airDown && keyMode === 'toggle' && performance.now() - airDown < 1500) {
+        if (tool === 'erase') setTool(prevTool); else { prevTool = tool; setTool('erase'); }
+      }
+      armed = true; airDown = 0;
+    } else if (armed && !airDown) airDown = performance.now();
   }
-  ['pointerover', 'pointerdown', 'pointermove', 'contextmenu'].forEach(function (n) { pad.addEventListener(n, noteSide, true); });
+  ['pointerover', 'pointermove'].forEach(function (n) { pad.addEventListener(n, air, true); });
+  pad.addEventListener('pointerleave', function () { armed = false; airDown = 0; });
   function handle(e) {
     if (e.pointerType !== 'pen' || (pid !== null && e.pointerId !== pid)) return;
     e.preventDefault();
@@ -402,9 +419,9 @@
     list.forEach(function (ev) {
       if (ev.pressure <= 0) { if (cur) end(); return; }
       var p = [ev.clientX - r.left, ev.clientY - r.top, ev.pressure];
-      if (cur && cur.side !== side && e.type === 'pointermove') end();   // tuş çizgi ortasında değişti
+      if (cur && side && !cur.side) end();   // çizerken tuşa basıldı: kalem kalkana kadar silgi
       if (!cur) {
-        var erase = side || performance.now() - sideAt < 250;
+        var erase = side;
         pid = e.pointerId; dirty = true; clearTimeout(saveTimer);
         cur = { side: side, tool: erase ? 'erase' : tool, color: color, size: +$('size').value, sens: $('sens').value / 100, cap: $('cap').value, last: p, anchor: p, dwell: 0, run: 0, wet: {} };
         if (cur.tool === 'spray') { stamps(); spray(p[0], p[1], p[2], .7); }
