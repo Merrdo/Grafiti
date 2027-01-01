@@ -33,6 +33,14 @@
     new PerformanceObserver(function (l) { l.getEntries().forEach(function (x) { long.push(x.duration); }); }).observe({ entryTypes: ['longtask'] });
   } catch (e) {}
 
+  var keys = {};
+  ['pointerover', 'pointerdown', 'pointermove', 'pointerup', 'pointercancel', 'contextmenu', 'auxclick'].forEach(function (n) {
+    addEventListener(n, function (e) {
+      if (e.pointerType === 'finger' || e.pointerType === 'touch' || e.pointerType === 'mouse') return;
+      var k = n + ' button=' + e.button + ' buttons=' + e.buttons + (e.pressure > 0 ? ' temas' : ' hava');
+      keys[k] = (keys[k] || 0) + 1;
+    }, true);
+  });
   function sum(a) {
     if (!a.length) return '-';
     var s = a.slice().sort(function (x, y) { return x - y; });
@@ -40,7 +48,7 @@
     return 'orta ' + q(.5) + ' / %95 ' + q(.95) + ' / en çok ' + q(1) + ' ms';
   }
   function report() {
-    var out = ['DD TANI sürüm 9', navigator.userAgent,
+    var out = ['DD TANI sürüm 10', navigator.userAgent,
       'ekran ' + screen.width + 'x' + screen.height + ' dpr ' + devicePixelRatio + ' tuval ' + cv.width,
       'düşük gecikme: ' + 'kapalı',
       'uzun takılma (>50 ms): ' + long.length + ' adet, ' + sum(long)];
@@ -50,6 +58,8 @@
         'olay/sn ' + Math.round(b.events / sec) + ', nokta/sn ' + Math.round(b.pts / sec),
         'giriş gecikmesi: ' + sum(b.delay), 'işlem süresi: ' + sum(b.work), 'kare aralığı: ' + sum(b.frame));
     });
+    out.push('', '[kalem tuşu]');
+    Object.keys(keys).forEach(function (k) { out.push(k + ' x' + keys[k]); });
     return out.join('\n');
   }
 
@@ -69,5 +79,5 @@
     try { localStorage.setItem('dd-ld', get('dd-ld') === '1' ? '0' : '1'); } catch (e) {}
     b[1].textContent = 'Yenileniyor…'; setTimeout(function () { location.reload(); }, 3500);
   };
-  b[2].onclick = function () { stats = {}; long = []; box.style.display = 'none'; b[0].textContent = 'Rapor'; };
+  b[2].onclick = function () { stats = {}; long = []; keys = {}; box.style.display = 'none'; b[0].textContent = 'Rapor'; };
 })();

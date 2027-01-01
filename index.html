@@ -385,19 +385,26 @@
   }
 
   function end() { cur = null; pid = null; bar.style.pointerEvents = $('lp').style.pointerEvents = ''; }
+  var sideAt = -1e9;
+  function noteSide(e) {
+    if (e.pointerType === 'pen' && ((e.buttons & 34) || e.button === 2 || e.button === 5)) sideAt = performance.now();
+  }
+  ['pointerover', 'pointerdown', 'pointermove', 'contextmenu'].forEach(function (n) { pad.addEventListener(n, noteSide, true); });
   function handle(e) {
     if (e.pointerType !== 'pen' || (pid !== null && e.pointerId !== pid)) return;
     e.preventDefault();
-    var side = (e.buttons & 34) !== 0;
+    var side = (e.buttons & 34) !== 0 || e.button === 5;
     var list = (e.getCoalescedEvents && e.getCoalescedEvents()) || [];
     if (!list.length) list = [e];
     var r = pad.getBoundingClientRect();
     list.forEach(function (ev) {
       if (ev.pressure <= 0) { if (cur) end(); return; }
       var p = [ev.clientX - r.left, ev.clientY - r.top, ev.pressure];
+      if (cur && cur.side !== side && e.type === 'pointermove') end();   // tuş çizgi ortasında değişti
       if (!cur) {
+        var erase = side || performance.now() - sideAt < 250;
         pid = e.pointerId; dirty = true; clearTimeout(saveTimer);
-        cur = { tool: side ? 'erase' : tool, color: color, size: +$('size').value, sens: $('sens').value / 100, cap: $('cap').value, last: p, anchor: p, dwell: 0, run: 0, wet: {} };
+        cur = { side: side, tool: erase ? 'erase' : tool, color: color, size: +$('size').value, sens: $('sens').value / 100, cap: $('cap').value, last: p, anchor: p, dwell: 0, run: 0, wet: {} };
         if (cur.tool === 'spray') { stamps(); spray(p[0], p[1], p[2], .7); }
         bar.style.pointerEvents = $('lp').style.pointerEvents = 'none';
         if (!active.on) { active.on = true; arrange(); }
