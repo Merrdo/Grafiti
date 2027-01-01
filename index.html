@@ -97,7 +97,7 @@
 (function () {
   function $(id) { return document.getElementById(id); }
   var cv = $('cv'), wall = $('wall'), stage = $('stage'), bar = $('bar');
-  var ctx = cv.getContext('2d');
+  var ctx = cv.getContext('2d', { desynchronized: (function () { try { return localStorage.getItem('dd-ld') === '1'; } catch (e) { return false; } })() });
   // Sabit kare tuval: ekran döndürülünce çizim bozulmaz
   var D = Math.min(window.devicePixelRatio || 1, 1.5), S = Math.ceil(Math.max(screen.width, screen.height, innerWidth, innerHeight));
   [cv, wall].forEach(function (c) { c.width = c.height = S * D; c.style.width = c.style.height = S + 'px'; });
@@ -325,5 +325,6 @@
   }).catch(function () {}).then(function () { cv.style.pointerEvents = ''; requestAnimationFrame(tick); });
 })();
 </script>
+<script src="tani.js"></script>
 </body>
 </html>
